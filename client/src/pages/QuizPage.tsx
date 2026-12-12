@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Loader2, ListChecks, RefreshCw, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -143,11 +143,7 @@ export function QuizPage() {
                 disabled={loading}
                 className="h-11 rounded-full bg-etsy px-6 text-[15px] font-semibold text-white hover:bg-etsy-pressed"
               >
-                {loading ? (
-                  <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden />
-                ) : (
-                  <ListChecks className="mr-1.5 size-4" aria-hidden />
-                )}
+                {loading ? <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden /> : null}
                 开始组卷
               </Button>
             </div>
@@ -172,7 +168,6 @@ export function QuizPage() {
               onClick={() => void start()}
               disabled={loading}
             >
-              <RefreshCw className="mr-1.5 size-3.5" aria-hidden />
               重新组卷
             </Button>
           </div>
@@ -208,13 +203,12 @@ export function QuizPage() {
                             value={answers[q.id] ?? ""}
                             onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
                             placeholder="写下你的答案"
-                            className="min-h-[120px] resize-y rounded-[8px] border-[#bdbdbd] text-[14px] leading-7"
+                            className="min-h-[120px] resize-none rounded-[8px] border-[#bdbdbd] text-[14px] leading-7"
                           />
                           <Button
                             onClick={() => void gradeOne(q)}
                             className="h-10 rounded-full bg-etsy px-5 text-[14px] font-semibold text-white hover:bg-etsy-pressed"
                           >
-                            <Sparkles className="mr-1.5 size-3.5" aria-hidden />
                             提交评分
                           </Button>
                         </>

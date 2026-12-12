@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CircleCheck, CircleSlash, Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { CircleCheck, CircleSlash, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -109,7 +109,6 @@ export function DailyPage() {
             {hint ? <p className="text-[12.5px] text-[#8a2a22]">{hint}</p> : null}
             <div className="flex gap-2">
               <Button variant="secondary" className="rounded-[8px]" onClick={() => void generate(true)}>
-                <RefreshCw className="mr-1.5 size-3.5" aria-hidden />
                 再试一次
               </Button>
             </div>
@@ -149,7 +148,7 @@ export function DailyPage() {
                     value={answer}
                     onChange={(e) => setAnswer(e.target.value)}
                     placeholder="把你记得的答案写下来，再提交评分。写多少评多少，不会自动补全。"
-                    className="min-h-[170px] resize-y rounded-[8px] border-[#bdbdbd] text-[14.5px] leading-7"
+                    className="min-h-[170px] resize-none rounded-[8px] border-[#bdbdbd] text-[14.5px] leading-7"
                   />
                   <div className="flex items-center gap-2">
                     <Button
@@ -157,11 +156,7 @@ export function DailyPage() {
                       disabled={grading || !answer.trim()}
                       className="h-11 rounded-full bg-etsy px-6 text-[15px] font-semibold text-white hover:bg-etsy-pressed"
                     >
-                      {grading ? (
-                        <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden />
-                      ) : (
-                        <Sparkles className="mr-1.5 size-4" aria-hidden />
-                      )}
+                      {grading ? <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden /> : null}
                       提交评分
                     </Button>
                     <Button
@@ -170,7 +165,6 @@ export function DailyPage() {
                       onClick={() => void generate(true)}
                       disabled={loading}
                     >
-                      <RefreshCw className="mr-1.5 size-3.5" aria-hidden />
                       换一题
                     </Button>
                   </div>

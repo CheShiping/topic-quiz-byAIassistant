@@ -7,8 +7,11 @@
 
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createApp } from "./app";
+import { applyProxyFromEnv } from "./proxy";
 
 const app = createApp();
+
+await applyProxyFromEnv();
 
 export default function handler(req: VercelRequest, res: VercelResponse): void {
   (app as unknown as (req: unknown, res: unknown) => void)(req, res);

@@ -68,7 +68,7 @@ export function buildGenerateMessages(ctx: GenerateContext): { role: "system" | 
 
 export interface GradeContext {
   title: string;
-  kind: string;
+  kind?: string;
   keyPoints: string[];
   userAnswer: string;
   referenceAnswer?: string;

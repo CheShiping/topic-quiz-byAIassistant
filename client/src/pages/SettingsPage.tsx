@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, Loader2, Plug, ShieldCheck } from "lucide-react";
+import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -139,11 +139,7 @@ export function SettingsPage() {
               onClick={() => void test()}
               disabled={testing}
             >
-              {testing ? (
-                <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden />
-              ) : (
-                <Plug className="mr-1.5 size-4" aria-hidden />
-              )}
+              {testing ? <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden /> : null}
               测试连接
             </Button>
             <Button

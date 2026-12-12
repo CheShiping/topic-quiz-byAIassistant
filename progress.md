@@ -51,3 +51,13 @@ Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f
 - 顺带把冷灰 `--surface-soft: #f6f6f6 → #f1ede7`、`--hairline: #d6d6d6 → #dcd6cd`、`--hairline-soft → #eae4db` 一起调暖，避免冷灰块浮在暖底上发蓝。
 - 踩坑：先把 `--card: var(--card)` 写成了自引用（CSS 循环变量会失效），改成 `--card-surface` 具名变量后正常。
 - 验证：`build/check-colors.mjs` 打印计算样式 → body `rgb(250,248,245)`、卡片 `rgb(255,255,255)`；重截 `build/shot-*.png`。
+
+### 接上真实模型 + 交互微调（2026-12-12 16:12）
+
+- 模型服务确定：网关 `https://ai-gw.juanji.site/v1`，模型 `gpt-5.6-luna`（OpenAI 兼容 `/chat/completions`）。key 只在本地 `.env`（已 gitignore）。
+- **本地出网要走代理**：curl 能走 `HTTPS_PROXY`，但 Node 的 fetch 默认不走 → `server/proxy.ts` 在有代理环境变量时给全局 fetch 挂 undici `ProxyAgent`（无代理时不动，Vercel 直连不受影响）。
+- 真实链路实测：
+  - 出题（简答题专项）：「简述 TCP/IP 体系结构的层次组成及各层的主要功能」→ 4 条评分要点，落在四册覆盖范围内；
+  - 评分：故意少答一层 → 50 分，逐条 hit/partial/miss 判得准，漏点与建议都具体（「未说明网际层功能」）。
+- 交互微调（用户要求）：**按钮前的图标全部去掉**（提交评分 / 换一题 / 开始组卷 / 重新组卷 / 测试连接 / 再试一次）；**输入框不提供默认拉伸把手**（Textarea 改 `resize-none`）。
+- `GradeContext.kind` 改为可选，修掉测试里的类型报错；typecheck 前后端双绿、vitest 11 例通过。
