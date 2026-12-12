@@ -1456,8 +1456,9 @@ function fail(message, hint) {
 }
 
 // server/services/shared-store.ts
-var DAILY_KEY = "tq.v1.shared.daily";
+var DAILY_PREFIX = "tq.v1.shared.daily.";
 var GENERATED_KEY = "tq.v1.shared.generated";
+var DAILY_TTL_SECONDS = 7 * 24 * 60 * 60;
 function envValue(...names) {
   for (const name of names) {
     const value = process.env[name]?.trim();
@@ -1511,18 +1512,13 @@ function isQuestion(value) {
   const q = value;
   return typeof q.id === "string" && typeof q.title === "string" && Array.isArray(q.keyPoints);
 }
-function parseDaily(raw) {
-  if (!raw) return {};
+function parseQuestion(raw) {
+  if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const out = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (isQuestion(value)) out[key] = value;
-    }
-    return out;
+    return isQuestion(parsed) ? parsed : null;
   } catch {
-    return {};
+    return null;
   }
 }
 function parseGenerated(raw) {
@@ -1540,29 +1536,42 @@ async function getSharedState() {
   if (!sharedStoreEnabled()) {
     return { enabled: false, daily: {}, generated: [] };
   }
+  const today = sharedTodayKey();
   const [dailyRaw, generatedRaw] = await Promise.all([
-    command(readToken, "GET", DAILY_KEY),
+    command(readToken, "GET", DAILY_PREFIX + today),
     command(readToken, "GET", GENERATED_KEY)
   ]);
+  const daily = {};
+  const question = parseQuestion(dailyRaw);
+  if (question) daily[today] = question;
   return {
     enabled: true,
-    daily: parseDaily(dailyRaw),
+    daily,
     generated: parseGenerated(generatedRaw)
   };
 }
 async function getSharedDaily(key) {
-  const state = await getSharedState();
-  return state.daily[key] ?? null;
+  const { readToken } = storeConfig();
+  if (!sharedStoreEnabled()) return null;
+  return parseQuestion(await command(readToken, "GET", DAILY_PREFIX + key));
 }
 async function saveSharedDaily(key, question) {
-  if (!sharedStoreWritable()) return;
-  const state = await getSharedState();
-  state.daily[key] = question;
-  const keys = Object.keys(state.daily).sort();
-  for (const old of keys.slice(0, Math.max(0, keys.length - 7))) {
-    delete state.daily[old];
+  if (!sharedStoreWritable()) return question;
+  const { writeToken } = storeConfig();
+  const written = await command(
+    writeToken,
+    "SET",
+    DAILY_PREFIX + key,
+    JSON.stringify(question),
+    "NX",
+    "EX",
+    DAILY_TTL_SECONDS
+  );
+  if (written === null) {
+    const existing = await getSharedDaily(key);
+    if (existing) return existing;
   }
-  await command(storeConfig().writeToken, "SET", DAILY_KEY, JSON.stringify(state.daily));
+  return question;
 }
 async function addSharedGenerated(question) {
   if (!sharedStoreWritable()) return;
@@ -1676,7 +1685,7 @@ function createApiRouter() {
     wrap(async (req, res) => {
       const body = req.body ?? {};
       const day = sharedTodayKey();
-      if (!body.fresh && sharedStoreEnabled()) {
+      if (sharedStoreEnabled()) {
         const cached = await getSharedDaily(day);
         if (cached) {
           res.json(ok(cached));
@@ -1690,8 +1699,8 @@ function createApiRouter() {
         difficulty: body.difficulty,
         provider: resolveProvider(overrideOf(req))
       });
-      if (sharedStoreEnabled()) await saveSharedDaily(day, question);
-      res.json(ok(question));
+      const settled = sharedStoreEnabled() ? await saveSharedDaily(day, question) : question;
+      res.json(ok(settled));
     })
   );
   router.post(

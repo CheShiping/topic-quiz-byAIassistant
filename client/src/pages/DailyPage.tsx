@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import { CircleCheck, CircleSlash, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VoiceTextarea } from "@/components/VoiceTextarea";
@@ -28,16 +29,13 @@ export function DailyPage() {
   const [grading, setGrading] = useState(false);
 
   const generate = useCallback(
-    async (fresh: boolean, point?: { topicId: string; groupId: string }) => {
+    async () => {
       setLoading(true);
       setGrade(null);
       setAnswer("");
       try {
-        const q = await postJson<GeneratedQuestion>(
-          "/api/daily",
-          { ...(point ?? {}), fresh },
-          provider,
-        );
+        // 服务端当天只有一道题：这里只是把它取回来，刷新不会换题
+        const q = await postJson<GeneratedQuestion>("/api/daily", {}, provider);
         setQuestion(q);
         putDaily(key, q);
         addGenerated(q);
@@ -53,8 +51,8 @@ export function DailyPage() {
 
   useEffect(() => {
     if (cached || loading) return;
-    // 进站若今天还没有题，自动生成一道
-    void generate(false);
+    // 进站若今天还没有题，取当天那道（当天没有才生成一次）
+    void generate();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -96,7 +94,7 @@ export function DailyPage() {
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">今日一题</h1>
         <span className="text-[13px] text-muted-ink">{prettyDate()}</span>
         <span className="num ml-auto text-[12px] text-muted-ink-soft">
-          全站每天同一道题，当天不重样
+          全站每天只出一道题，刷新不会换题
         </span>
       </header>
 
@@ -105,7 +103,7 @@ export function DailyPage() {
         <Card>
           <CardContent className="flex items-center gap-2 py-10 text-[13px] text-muted-ink">
             <Loader2 className="size-4 animate-spin" aria-hidden />
-            正在出一道新题…
+            正在取今天这道题…
           </CardContent>
         </Card>
       ) : question ? (
@@ -149,29 +147,12 @@ export function DailyPage() {
                       {grading ? <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden /> : null}
                       提交评分
                     </Button>
-                    <Button
-                      variant="secondary"
-                      className="h-11 rounded-[8px]"
-                      onClick={() => void generate(true)}
-                      disabled={loading}
+                    <Link
+                      to="/quiz"
+                      className="inline-flex h-11 items-center rounded-[8px] px-4 text-[13.5px] font-semibold text-muted-ink hover:bg-surface-soft"
                     >
-                      换一题（全站）
-                    </Button>
-                    {question.groupId ? (
-                      <Button
-                        variant="ghost"
-                        className="h-11 rounded-[8px] text-muted-ink"
-                        onClick={() =>
-                          void generate(true, {
-                            topicId: question.topicId!,
-                            groupId: question.groupId!,
-                          })
-                        }
-                        disabled={loading}
-                      >
-                        同考点再来一题
-                      </Button>
-                    ) : null}
+                      想多练几道，去快速测验
+                    </Link>
                   </div>
                 </>
               ) : (

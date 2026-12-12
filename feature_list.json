@@ -349,7 +349,8 @@
         "任意浏览器出题后，另一个浏览器刷新能看到同一条出题记录",
         "provider 的 base URL / 模型 / key 不进入共享请求与共享存储",
         "未配置 SHARED_STORE_URL / TOKEN 时保持原本机缓存行为，出题与评分不受影响",
-        "清空出题记录会同时清掉全站共享记录"
+        "清空出题记录会同时清掉全站共享记录",
+        "一天只出题一次：刷新页面、换浏览器、换设备都不会重新出题，全站当天只有一道题"
       ],
       "evidence": [
         "npm run typecheck && npm run test && npm run build && npm run build:api → 全绿，vitest 11/11",
@@ -359,7 +360,8 @@
         "api/index.js 已重新构建（95 KB），未包含 sk- 密钥或预置模型名",
         "blocked：代码与本地端到端已通过，等用户在 Vercel 配好共享存储并线上复核",
         "修复两个阻塞缺陷：兼容 Vercel KV 变量名 KV_REST_API_URL/KV_REST_API_TOKEN（原先只认 SHARED_STORE_*/UPSTASH_REDIS_REST_*，导致线上 enabled 一直 false）；环境变量改为调用时读取（原先模块加载时读一次，而 .env 是 import 之后才 loadEnvFile 载入的）",
-        "真实 Upstash 验证：PING→PONG；GET /api/shared/state → enabled:true；POST /api/shared/generated → saved:true 且直查 Redis 键 tq.v1.shared.generated 确认落库；验证后已清空测试数据"
+        "真实 Upstash 验证：PING→PONG；GET /api/shared/state → enabled:true；POST /api/shared/generated → saved:true 且直查 Redis 键 tq.v1.shared.generated 确认落库；验证后已清空测试数据",
+        "一天只出题一次：当天题存为独立键 tq.v1.shared.daily.YYYY-MM-DD，用 SET NX EX 604800 原子写入；真实 KV + 假模型下连续 3 次 POST /api/daily 返回同一 id，TTL 604788 秒；已删除测试键"
       ]
     },
     {

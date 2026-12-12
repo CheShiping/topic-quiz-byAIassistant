@@ -278,13 +278,23 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 
 安全提醒：KV 令牌已出现在聊天记录里，建议之后在 Upstash 控制台轮换一次；仓库里没有任何密钥。
 
+### 一天只出题一次，刷新不换题（2026-12-12 23:05）
+
+用户要求「一天只出题一次，不要因为我刷新了页面就又出题」。之前的 `fresh` 参数会让「换一题」覆盖全站当天的题，且刷新会走 `/api/daily` 重新生成。
+
+- 服务端改为**按日期单独存键**：`tq.v1.shared.daily.YYYY-MM-DD`，用 Redis `SET … NX EX 604800` 原子写入——当天键存在时写入失败，后来的人直接拿到先到的那道，全站当天只可能有一道题，7 天后自动过期。
+- `/api/daily` 去掉 `fresh`：只要当天有题就直接返回，没有才生成；并发时以先写入的那道为准（`saveSharedDaily` 返回库里的胜出题）。
+- 前端每日一题去掉「换一题（全站）」和「同考点再来一题」两个按钮，改成一条指向「快速测验」的入口（想多练几道去快速测验组卷）；文案改为「全站每天只出一道题，刷新不会换题」，加载文案改为「正在取今天这道题…」。
+- 真实 Upstash 验证（假模型 + 真 KV）：连续 3 次 `POST /api/daily` 返回同一个 id `ai-t2-f9efd523`；Redis 里出现 `tq.v1.shared.daily.2026-12-12`，`TTL` = 604788 秒；验证后已删除该测试键与旧版遗留键，库内恢复空。
+- 门禁：`npm run typecheck && npm run test && npm run build && npm run build:api` 全绿，vitest 11/11，`api/index.js` 重建为 95.6 KB。
+
 ## 当前状态
 
-最后更新：2026-12-12 23:00
+最后更新：2026-12-12 23:05
 
-当前目标：`voice-input-mobile` 仍是唯一 active（代码与验证已完成，等真机确认语音识别与 iOS 聚焦体感）。同时修好了 `global-shared-state` 的两个阻塞缺陷（不认 `KV_REST_API_*` 变量名 + 环境变量读取时机），代码已就绪，只等 Vercel 重新部署后线上复核。
+当前目标：`voice-input-mobile` 仍是唯一 active（代码与验证已完成，等真机确认体感）。共享存储这边修好了三件事：认 Vercel KV 变量名、环境变量调用时读取、**一天只出题一次（刷新不换题）**，代码已就绪，等 Vercel 重新部署后线上复核。
 
-下一步建议：Vercel 重新部署后先查 `https://<域名>/api/shared/state` 是否 `enabled:true`，再用两个无痕窗口确认今日题一致、出题记录一致；之后真机（Chrome/Edge 与手机浏览器）确认麦克风权限弹窗、识别准确率与 iOS 不再放大页面，确认后把 `voice-input-mobile` 改为 done。
+下一步建议：Vercel 重新部署后先查 `https://<域名>/api/shared/state` 是否 `enabled:true`，再刷新几次「今日一题」确认题目不变、换无痕窗口题目也一样；之后真机确认语音输入与移动端表现，确认后把 `voice-input-mobile` 改为 done。
 
 ## 复现命令
 
@@ -292,3 +302,4 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 - `node build/mock-kv.mjs` + `node build/mock-llm.mjs` + `PORT=3012 ... npx tsx server/index.ts` → 两次 `POST /api/daily` 返回相同 `id/title`；`GET /api/shared/state` → `dailyKeys=1`。
 - `POST /api/shared/generated` → `generated=1`；`DELETE /api/shared/generated` → `generated=0`；未配存储时 `enabled:false` 且出题仍 200。
 - 真实 Upstash：`.env` 写入 `KV_REST_API_URL` / `KV_REST_API_TOKEN` 后 `PORT=3014 npx tsx server/index.ts` → `GET /api/shared/state` 为 `enabled:true`，写入后直查 Redis 键 `tq.v1.shared.generated` 确认落库。
+- 一天只出一次（真 KV + 假模型）：连续 3 次 `POST /api/daily` 返回同一 id；Redis 键 `tq.v1.shared.daily.2026-12-12` 的 `TTL` 为 604788 秒。

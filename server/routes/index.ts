@@ -132,11 +132,10 @@ export function createApiRouter(): Router {
         topicId?: TopicId;
         groupId?: string;
         difficulty?: 1 | 2 | 3;
-        /** true = 换一题，忽略当天共享缓存并覆盖它 */
-        fresh?: boolean;
       };
       const day = sharedTodayKey();
-      if (!body.fresh && sharedStoreEnabled()) {
+      // 一天只出一次题：当天那道题存在共享存储里，谁来都是同一道
+      if (sharedStoreEnabled()) {
         const cached = await getSharedDaily(day);
         if (cached) {
           res.json(ok(cached));
@@ -150,8 +149,11 @@ export function createApiRouter(): Router {
         difficulty: body.difficulty,
         provider: resolveProvider(overrideOf(req)),
       });
-      if (sharedStoreEnabled()) await saveSharedDaily(day, question);
-      res.json(ok(question));
+      // 并发时以先写入的那道为准，保证全站当天只有一道题
+      const settled = sharedStoreEnabled()
+        ? await saveSharedDaily(day, question)
+        : question;
+      res.json(ok(settled));
     }),
   );
 

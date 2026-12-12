@@ -13,8 +13,11 @@
  */
 import type { GeneratedQuestion } from "../../shared/types";
 
-const DAILY_KEY = "tq.v1.shared.daily";
+/** 每天一题按日期单独存一个键：tq.v1.shared.daily.2026-12-12 */
+const DAILY_PREFIX = "tq.v1.shared.daily.";
 const GENERATED_KEY = "tq.v1.shared.generated";
+/** 当天题目保留 7 天，之后自动过期 */
+const DAILY_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export interface SharedState {
   enabled: boolean;
@@ -93,18 +96,13 @@ function isQuestion(value: unknown): value is GeneratedQuestion {
   return typeof q.id === "string" && typeof q.title === "string" && Array.isArray(q.keyPoints);
 }
 
-function parseDaily(raw: string | null): Record<string, GeneratedQuestion> {
-  if (!raw) return {};
+function parseQuestion(raw: string | null): GeneratedQuestion | null {
+  if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    const out: Record<string, GeneratedQuestion> = {};
-    for (const [key, value] of Object.entries(parsed)) {
-      if (isQuestion(value)) out[key] = value;
-    }
-    return out;
+    return isQuestion(parsed) ? parsed : null;
   } catch {
-    return {};
+    return null;
   }
 }
 
@@ -124,32 +122,52 @@ export async function getSharedState(): Promise<SharedState> {
   if (!sharedStoreEnabled()) {
     return { enabled: false, daily: {}, generated: [] };
   }
+  const today = sharedTodayKey();
   const [dailyRaw, generatedRaw] = await Promise.all([
-    command<string>(readToken, "GET", DAILY_KEY),
+    command<string>(readToken, "GET", DAILY_PREFIX + today),
     command<string>(readToken, "GET", GENERATED_KEY),
   ]);
+  const daily: Record<string, GeneratedQuestion> = {};
+  const question = parseQuestion(dailyRaw);
+  if (question) daily[today] = question;
   return {
     enabled: true,
-    daily: parseDaily(dailyRaw),
+    daily,
     generated: parseGenerated(generatedRaw),
   };
 }
 
 export async function getSharedDaily(key: string): Promise<GeneratedQuestion | null> {
-  const state = await getSharedState();
-  return state.daily[key] ?? null;
+  const { readToken } = storeConfig();
+  if (!sharedStoreEnabled()) return null;
+  return parseQuestion(await command<string>(readToken, "GET", DAILY_PREFIX + key));
 }
 
-export async function saveSharedDaily(key: string, question: GeneratedQuestion): Promise<void> {
-  if (!sharedStoreWritable()) return;
-  const state = await getSharedState();
-  state.daily[key] = question;
-  // 只留最近 7 天，避免全局记录无限增长
-  const keys = Object.keys(state.daily).sort();
-  for (const old of keys.slice(0, Math.max(0, keys.length - 7))) {
-    delete state.daily[old];
+/**
+ * 原子写入当天题目：SET NX 只有在键不存在时才成功，
+ * 因此并发请求下当天只可能存在一道题，后到的请求拿到先到的那道。
+ * 写不进去（已有题）时返回库里那道，保证全站一致。
+ */
+export async function saveSharedDaily(
+  key: string,
+  question: GeneratedQuestion,
+): Promise<GeneratedQuestion> {
+  if (!sharedStoreWritable()) return question;
+  const { writeToken } = storeConfig();
+  const written = await command<string>(
+    writeToken,
+    "SET",
+    DAILY_PREFIX + key,
+    JSON.stringify(question),
+    "NX",
+    "EX",
+    DAILY_TTL_SECONDS,
+  );
+  if (written === null) {
+    const existing = await getSharedDaily(key);
+    if (existing) return existing;
   }
-  await command(storeConfig().writeToken, "SET", DAILY_KEY, JSON.stringify(state.daily));
+  return question;
 }
 
 export async function addSharedGenerated(question: GeneratedQuestion): Promise<void> {
