@@ -150,6 +150,35 @@
         "build/probe-focus.mjs：聚焦后读取计算样式，Textarea 与 Input 的 border/outline/shadow/transition 完全一致",
         "build/shot-focus-textarea.png"
       ]
+    },
+    {
+      "id": "exam-existing-questions",
+      "title": "专题测验：答专题库里的原书题并让 AI 评分",
+      "status": "done",
+      "acceptance": [
+        "导航里「专题测验」排在「快速测验」前面：今日一题 → 专题测验 → 快速测验 → 专题库 → AI 设置",
+        "专题测验的题目来自专题库的现有原书题（不是 AI 新出的），可按册、再按小节筛选",
+        "勾选原书题后作答，AI 按原书要点逐条评分（要点取自该题原有 lines/answer）",
+        "与「快速测验」（AI 在选定考点上出新题）是两个独立功能，入口与流程分开"
+      ],
+      "evidence": [
+        "build/shot-exam-pick.png（选题）、build/shot-exam-grade.png（真实模型评分：100 分 + 5 条命中 + 建议）",
+        "e2e：导航顺序断言、勾题后评分，真实模型 gpt-5.6-luna，无控制台错误"
+      ]
+    },
+    {
+      "id": "focus-ring-consistency",
+      "title": "文本域聚焦动效与其它输入框一致",
+      "status": "done",
+      "acceptance": [
+        "Textarea 聚焦时为橙色描边 + 与 shadcn Input 同规格光晕，不再出现浏览器默认蓝色焦点环",
+        "Textarea 与 Input 的 transition（color/box-shadow 0.15s）一致",
+        "占位符颜色与 Input 一致"
+      ],
+      "evidence": [
+        "build/probe-focus.mjs：聚焦后读取计算样式，Textarea 与 Input 的 border/outline/shadow/transition 完全一致",
+        "build/shot-focus-textarea.png"
+      ]
     }
   ]
 }
