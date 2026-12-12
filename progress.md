@@ -42,3 +42,12 @@ Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f
 1. **模型 key 的服务商待确认**：新给的测试 key 在 DeepSeek / Moonshot / SiliconFlow / DashScope / BigModel / OpenRouter 上都返回「key 无效」；OpenAI 与 Anthropic 端点被本机代理拦截，无法验证。需要确认该 key 属于哪家、base URL 与模型名是什么（界面里填也一样）。
 2. `vercel --prod` 由用户亲自执行（README 里有完整命令）。
 3. 主站题库更新后需手动同步副本并重跑 `npm run data:anchors`。
+
+### 画布换成暖白（2026-12-12 16:10）
+
+用户要求「白底换成 #FAF8F5」。
+
+- `--canvas: #faf8f5`（页面画布），卡片保持 `--card-surface: #ffffff`（纯白），两者拉开层次；输入框铺在卡片上，也用纯白。
+- 顺带把冷灰 `--surface-soft: #f6f6f6 → #f1ede7`、`--hairline: #d6d6d6 → #dcd6cd`、`--hairline-soft → #eae4db` 一起调暖，避免冷灰块浮在暖底上发蓝。
+- 踩坑：先把 `--card: var(--card)` 写成了自引用（CSS 循环变量会失效），改成 `--card-surface` 具名变量后正常。
+- 验证：`build/check-colors.mjs` 打印计算样式 → body `rgb(250,248,245)`、卡片 `rgb(255,255,255)`；重截 `build/shot-*.png`。

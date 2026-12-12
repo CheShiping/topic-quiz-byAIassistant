@@ -22,19 +22,20 @@
   --etsy-orange-pressed: #d44e0d;
   --etsy-brown: #a66523;
 
-  /* 画布与墨色 */
-  --canvas: #ffffff;
+  /* 画布与墨色：画布改成暖白 #FAF8F5，卡片保持纯白，两者拉开层次 */
+  --canvas: #faf8f5;
+  --card-surface: #ffffff;
   --ink: #222222;
   --body: #3f3f3f;
   --muted-ink: #595959;
   --muted-ink-soft: #757575;
 
   /* 面与线 */
-  --surface-soft: #f6f6f6;
+  --surface-soft: #f1ede7;
   --surface-cream: #fdf6e8;
   --surface-cream-strong: #f5e8c8;
-  --hairline: #d6d6d6;
-  --hairline-soft: #e6e6e6;
+  --hairline: #dcd6cd;
+  --hairline-soft: #eae4db;
   --border-strong: #bdbdbd;
 
   /* 语义 */
@@ -52,9 +53,9 @@
   /* ---- shadcn 兼容层 ---- */
   --background: var(--canvas);
   --foreground: var(--ink);
-  --card: var(--canvas);
+  --card: var(--card-surface);
   --card-foreground: var(--ink);
-  --popover: var(--canvas);
+  --popover: var(--card-surface);
   --popover-foreground: var(--ink);
   --primary: var(--etsy-orange);
   --primary-foreground: #ffffff;
