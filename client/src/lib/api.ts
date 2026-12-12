@@ -22,7 +22,10 @@ async function request<T>(
       headers: { "content-type": "application/json", ...(rest.headers ?? {}) },
     });
   } catch (e) {
-    throw new ApiError("连不上服务端", (e as Error).message);
+    throw new ApiError(
+      "连不上服务端",
+      "确认 API 已启动（本地 npm run dev，或 npm run start + vite preview），线上检查 /api/health 是否可达",
+    );
   }
 
   const text = await res.text();

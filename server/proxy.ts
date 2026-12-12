@@ -1,15 +1,20 @@
 /**
- * 本地开发时按环境变量走代理（沙箱/公司网络常常只有代理能出网）。
- * 服务器上有 HTTPS_PROXY / HTTP_PROXY 时，给全局 fetch 挂上 ProxyAgent；
- * 没有代理环境变量时什么都不做——Vercel 上是直连。
+ * 可选：让 Node 的 fetch 走环境变量里的代理。
+ *
+ * 默认**不启用**：实测本机到模型网关可以直连，而沙箱代理时好时坏，
+ * 强挂代理反而会偶发 "fetch failed"。确实需要走代理时，用 USE_ENV_PROXY=1 启动即可。
+ * Vercel 上是直连，不受影响。
  */
 let applied = false;
 
 export async function applyProxyFromEnv(): Promise<void> {
   if (applied) return;
   applied = true;
+  if (process.env.USE_ENV_PROXY !== "1") return;
+
   const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY;
   if (!proxy) return;
   const { ProxyAgent, setGlobalDispatcher } = await import("undici");
   setGlobalDispatcher(new ProxyAgent(proxy));
+  console.log(`[topic-quiz] 已启用环境代理：${proxy}`);
 }

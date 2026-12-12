@@ -111,17 +111,17 @@ export function createApiRouter(): Router {
         : topics;
       if (!pool.length) throw new HttpError("没有可用的专题", 400);
 
-      const questions = [];
-      for (let i = 0; i < count; i += 1) {
-        const topic = pool[Math.floor(Math.random() * pool.length)]!;
-        questions.push(
-          await generateQuestion({
+      // 并行出题：3 道题串行要 30-60 秒，并行只要一次等待
+      const questions = await Promise.all(
+        Array.from({ length: count }, () => {
+          const topic = pool[Math.floor(Math.random() * pool.length)]!;
+          return generateQuestion({
             topicId: topic.id,
             difficulty: body.difficulty,
             provider,
-          }),
-        );
-      }
+          });
+        }),
+      );
       res.json(ok({ questions }));
     }),
   );
