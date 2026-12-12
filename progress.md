@@ -174,3 +174,22 @@ Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f
 - `ProviderSheet` 的 `test()`：`toast.success("配置可用", { description: \`${h.model} @ ${h.baseUrl}\` })` → 改为 `toast.success("配置可用")`，只报可用与否。
 - 全项目再 grep 一遍 `h.baseUrl / h.model / health.baseUrl / hasServerKey`，确认没有别处回显默认配置。
 - 验证：`build/e2e-toast2.mjs` 点「测试连接」→ toast 文本就是「配置可用」，断言不含 `http/ai-gw/juanji` 与 `luna/gpt-`；无控制台错误。
+
+### 抽屉没有弹出动效（2026-12-12 17:05）
+
+用户反馈「抽屉弹出动效呢保持与 shadcn 一致」。查下来根因不在 Sheet 组件本身：
+
+shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-right` / `zoom-in-95`
+**不是 Tailwind v4 自带的类**，它们来自 `tw-animate-css` 这个包。本项目只装了 `tailwindcss`，没装它 →
+这些类在构建产物里**一个都没有**（`grep --tw-enter-opacity dist/assets/*.css` 命中 0），所以抽屉是「啪」一下出现、
+下拉弹层、对话框、菜单全部没有进出场动效。
+
+- 处理：`npm i tw-animate-css@^1.4.0`，在 `client/src/styles.css` 的 `@import "tailwindcss";` 之后加
+  `@import "tw-animate-css";`（shadcn 官方在 Tailwind v4 下的标准写法）。
+- 实测：
+  - 抽屉：`animationName=enter / 0.5s`，入场 transform 从 translateX(384px) 归位；遮罩 enter 0.15s；
+  - 关闭：Escape 后 `animationName=exit / 0.3s`，结束后节点从 DOM 移除；
+  - 下拉弹层：enter 0.15s + scale(0.955) 缩放淡入。
+- 构建产物 CSS 现在能查到 `--tw-enter-opacity` / `.animate-in` / `.fade-in-0` / `.slide-in-from-right`。
+- 顺带查了**主站 IT-practicing**：它同样没装 tw-animate-css，但主站自己写了一套 `@utility sheet-in / rise / verdict`
+  等 keyframes（src/index.css），所以主站的弹层动画走的是自己的实现，不依赖这个包——主站不受影响。

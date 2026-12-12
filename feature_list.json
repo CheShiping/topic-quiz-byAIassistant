@@ -240,6 +240,23 @@
         "e2e：导航里「AI 设置」链接数 0 → 点徽标 → 抽屉含 #p-baseUrl → 保存 → toast「已保存到本机」→ 抽屉自动关闭",
         "build/e2e-toast2.mjs：点测试连接 → toast 文本「配置可用」，断言不含 http/ai-gw/luna/gpt-"
       ]
+    },
+    {
+      "id": "shadcn-animations",
+      "title": "shadcn 进出场动效恢复（补 tw-animate-css）",
+      "status": "done",
+      "acceptance": [
+        "安装并引入 tw-animate-css（shadcn new-york 在 Tailwind v4 下的动画库），animate-in / fade-in-0 / slide-in-from-right 等类真正生效",
+        "AI 设置抽屉从右侧滑入（enter 0.5s）、关闭滑出（exit 0.3s），遮罩淡入淡出",
+        "下拉弹层、对话框、菜单同样恢复缩放淡入动效",
+        "构建产物 CSS 中能查到 --tw-enter-opacity / .animate-in / .fade-in-0 等类"
+      ],
+      "evidence": [
+        "build/e2e-sheet-anim.mjs：抽屉 animationName=enter 0.5s，transform 从 translateX(384px) 归位；overlay enter 0.15s",
+        "build/e2e-sheet-close.mjs：Escape 关闭时 animationName=exit 0.3s，结束后节点移除",
+        "build/e2e-select-anim.mjs：下拉弹层 enter 0.15s + scale(0.955)",
+        "dist/assets/*.css 含 --tw-enter-opacity / .animate-in / .fade-in-0 / .slide-in-from-right"
+      ]
     }
   ]
 }
