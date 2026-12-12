@@ -166,3 +166,11 @@ Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f
 - 左侧导航、顶部导航、底部标签里的「AI 设置」全部移除（现在只剩五个模块）；移动端顶栏加齿轮按钮作为入口。
 - `SettingsPage.tsx` 及其路由一并删除，避免留死代码。
 - 保存成功弹 toast「已保存到本机」并自动关闭抽屉；测试连接成功/失败走绿/红 toast。
+
+### 测试连接不再回显默认地址与模型（2026-12-12 17:05）
+
+用户指出「配置可用：gpt-5.6-luna @ https://ai-gw.juanji.site/v1」不该把服务端预置的地址与模型弹出来。
+
+- `ProviderSheet` 的 `test()`：`toast.success("配置可用", { description: \`${h.model} @ ${h.baseUrl}\` })` → 改为 `toast.success("配置可用")`，只报可用与否。
+- 全项目再 grep 一遍 `h.baseUrl / h.model / health.baseUrl / hasServerKey`，确认没有别处回显默认配置。
+- 验证：`build/e2e-toast2.mjs` 点「测试连接」→ toast 文本就是「配置可用」，断言不含 `http/ai-gw/juanji` 与 `luna/gpt-`；无控制台错误。

@@ -53,7 +53,8 @@ export function ProviderSheet({
         apiKey: apiKey || undefined,
       });
       if (h.configured) {
-        toast.success("配置可用", { description: `${h.model} @ ${h.baseUrl}` });
+        // 只报「可用」，不回显服务端预置的地址与模型
+        toast.success("配置可用");
       } else {
         toast.error("配置不完整", { description: "base URL、模型、key 三者都要有" });
       }
