@@ -95,7 +95,7 @@
       "id": "vercel-deploy",
       "name": "Vercel 部署（静态 + serverless）",
       "description": "Vercel 部署：静态 dist + serverless api/index.js，最后一步由人工执行。",
-      "status": "active",
+      "status": "blocked",
       "dependencies": [
         "provider-config",
         "ai-grade"
@@ -112,7 +112,8 @@
         "vercel dev -L --port 3003 → GET /api/health 200；/data/topics/t1.json 为 application/json；/figures/t1-g1-fig.webp 为 image/webp；/api/(.*) 重写成立",
         "git rev-parse HEAD 与 git ls-remote origin HEAD 均为 c51fbf5，工作区干净",
         "README「部署到 Vercel」章节含完整命令与自检步骤；最终 vercel --prod 仍待用户执行",
-        "修复 CLI 68.x 的 unused_function：api/index.js 从 .gitignore 移除并纳入仓库，functions 路径在构建前可见"
+        "修复 CLI 68.x 的 unused_function：api/index.js 从 .gitignore 移除并纳入仓库，functions 路径在构建前可见",
+        "blocked：线上 /api/health 尚未取得用户提供的 curl 复核结果，暂不标 done"
       ]
     },
     {
@@ -331,6 +332,30 @@
         "build/e2e-sheet-close.mjs：Escape 关闭时 animationName=exit 0.3s，结束后节点移除",
         "build/e2e-select-anim.mjs：下拉弹层 enter 0.15s + scale(0.955)",
         "dist/assets/*.css 含 --tw-enter-opacity / .animate-in / .fade-in-0 / .slide-in-from-right"
+      ]
+    },
+    {
+      "id": "global-shared-state",
+      "name": "跨浏览器共享今日一题与出题记录",
+      "description": "全局共享今日一题与出过的题，不接登录；provider 密钥只留本机，未配置存储时退回本机缓存。",
+      "status": "active",
+      "dependencies": [
+        "provider-config",
+        "ai-generate-daily"
+      ],
+      "acceptance": [
+        "两个不同浏览器或无痕窗口打开站点，看到同一道今日一题",
+        "任意浏览器出题后，另一个浏览器刷新能看到同一条出题记录",
+        "provider 的 base URL / 模型 / key 不进入共享请求与共享存储",
+        "未配置 SHARED_STORE_URL / TOKEN 时保持原本机缓存行为，出题与评分不受影响",
+        "清空出题记录会同时清掉全站共享记录"
+      ],
+      "evidence": [
+        "npm run typecheck && npm run test && npm run build && npm run build:api → 全绿，vitest 11/11",
+        "build/mock-kv.mjs + build/mock-llm.mjs：两次 POST /api/daily 返回相同 id/title；GET /api/shared/state → dailyKeys=1",
+        "POST /api/shared/generated → generated=1；DELETE /api/shared/generated → generated=0",
+        "未配置 SHARED_STORE_* 时 GET /api/shared/state → enabled:false，POST /api/daily 仍返回 200",
+        "api/index.js 已重新构建（95 KB），未包含 sk- 密钥或预置模型名"
       ]
     }
   ]

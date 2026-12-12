@@ -1151,15 +1151,15 @@ async function getProxyAgent() {
   }
   return await proxyAgentPromise;
 }
-async function rawFetch(url, init, viaProxy) {
+async function rawFetch(url2, init, viaProxy) {
   let res;
   if (viaProxy) {
     const agent = await getProxyAgent();
     if (!agent) throw new Error("\u6CA1\u6709\u53EF\u7528\u7684\u4EE3\u7406");
     const { fetch: undiciFetch } = await import("undici");
-    res = await undiciFetch(url, { ...init, dispatcher: agent });
+    res = await undiciFetch(url2, { ...init, dispatcher: agent });
   } else {
-    res = await fetch(url, init);
+    res = await fetch(url2, init);
   }
   const text = await res.text();
   return { ok: res.ok, status: res.status, text };
@@ -1455,6 +1455,108 @@ function fail(message, hint) {
   return { ok: false, error: message, hint };
 }
 
+// server/services/shared-store.ts
+function firstEnv(...names) {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return "";
+}
+var url = firstEnv("SHARED_STORE_URL", "UPSTASH_REDIS_REST_URL").replace(/\/+$/, "");
+var token = firstEnv("SHARED_STORE_TOKEN", "UPSTASH_REDIS_REST_TOKEN");
+var DAILY_KEY = "tq.v1.shared.daily";
+var GENERATED_KEY = "tq.v1.shared.generated";
+function sharedStoreEnabled() {
+  return Boolean(url && token);
+}
+function sharedTodayKey() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1e3).toISOString().slice(0, 10);
+}
+async function command(...args) {
+  if (!sharedStoreEnabled()) return null;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(args)
+  });
+  if (!res.ok) throw new Error(`\u5171\u4EAB\u5B58\u50A8\u8BF7\u6C42\u5931\u8D25\uFF08${res.status}\uFF09`);
+  const payload = await res.json();
+  if (payload.error) throw new Error(payload.error);
+  return payload.result ?? null;
+}
+function isQuestion(value) {
+  if (!value || typeof value !== "object") return false;
+  const q = value;
+  return typeof q.id === "string" && typeof q.title === "string" && Array.isArray(q.keyPoints);
+}
+function parseDaily(raw) {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const out = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (isQuestion(value)) out[key] = value;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+function parseGenerated(raw) {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(isQuestion);
+  } catch {
+    return [];
+  }
+}
+async function getSharedState() {
+  if (!sharedStoreEnabled()) {
+    return { enabled: false, daily: {}, generated: [] };
+  }
+  const [dailyRaw, generatedRaw] = await Promise.all([
+    command("GET", DAILY_KEY),
+    command("GET", GENERATED_KEY)
+  ]);
+  return {
+    enabled: true,
+    daily: parseDaily(dailyRaw),
+    generated: parseGenerated(generatedRaw)
+  };
+}
+async function getSharedDaily(key) {
+  const state = await getSharedState();
+  return state.daily[key] ?? null;
+}
+async function saveSharedDaily(key, question) {
+  if (!sharedStoreEnabled()) return;
+  const state = await getSharedState();
+  state.daily[key] = question;
+  const keys = Object.keys(state.daily).sort();
+  for (const old of keys.slice(0, Math.max(0, keys.length - 7))) {
+    delete state.daily[old];
+  }
+  await command("SET", DAILY_KEY, JSON.stringify(state.daily));
+}
+async function addSharedGenerated(question) {
+  if (!sharedStoreEnabled()) return;
+  if (!isQuestion(question)) return;
+  const state = await getSharedState();
+  const next = [question, ...state.generated.filter((q) => q.id !== question.id)].slice(0, 200);
+  await command("SET", GENERATED_KEY, JSON.stringify(next));
+}
+async function clearSharedGenerated() {
+  if (!sharedStoreEnabled()) return;
+  await command("SET", GENERATED_KEY, "[]");
+}
+
 // server/routes/index.ts
 function wrap(fn) {
   return (req, res, next) => {
@@ -1509,16 +1611,67 @@ function createApiRouter() {
       )
     );
   });
+  router.get(
+    "/shared/state",
+    wrap(async (_req, res) => {
+      try {
+        res.json(ok(await getSharedState()));
+      } catch {
+        throw new HttpError(
+          "\u5171\u4EAB\u72B6\u6001\u8BFB\u53D6\u5931\u8D25",
+          502,
+          "\u68C0\u67E5\u670D\u52A1\u7AEF\u7684 SHARED_STORE_URL / SHARED_STORE_TOKEN \u914D\u7F6E"
+        );
+      }
+    })
+  );
+  router.post(
+    "/shared/generated",
+    wrap(async (req, res) => {
+      const question = req.body ?? {};
+      const q = question.question;
+      if (!q || typeof q.id !== "string" || typeof q.title !== "string" || !Array.isArray(q.keyPoints)) {
+        throw new HttpError("\u9898\u76EE\u683C\u5F0F\u4E0D\u5BF9", 400);
+      }
+      try {
+        await addSharedGenerated(q);
+        res.json(ok({ saved: true }));
+      } catch {
+        throw new HttpError("\u5171\u4EAB\u9898\u76EE\u5199\u5165\u5931\u8D25", 502, "\u68C0\u67E5\u5171\u4EAB\u5B58\u50A8\u914D\u7F6E");
+      }
+    })
+  );
+  router.delete(
+    "/shared/generated",
+    wrap(async (_req, res) => {
+      try {
+        await clearSharedGenerated();
+        res.json(ok({ cleared: true }));
+      } catch {
+        throw new HttpError("\u5171\u4EAB\u9898\u76EE\u6E05\u7A7A\u5931\u8D25", 502, "\u68C0\u67E5\u5171\u4EAB\u5B58\u50A8\u914D\u7F6E");
+      }
+    })
+  );
   router.post(
     "/daily",
     wrap(async (req, res) => {
       const body = req.body ?? {};
+      const day = sharedTodayKey();
+      if (!body.fresh && sharedStoreEnabled()) {
+        const cached = await getSharedDaily(day);
+        if (cached) {
+          res.json(ok(cached));
+          return;
+        }
+      }
       const topicId = body.topicId ?? listTopics()[Math.floor(Math.random() * listTopics().length)].id;
       const question = await generateQuestion({
         topicId,
+        groupId: body.groupId,
         difficulty: body.difficulty,
         provider: resolveProvider(overrideOf(req))
       });
+      if (sharedStoreEnabled()) await saveSharedDaily(day, question);
       res.json(ok(question));
     })
   );

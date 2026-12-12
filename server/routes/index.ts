@@ -6,6 +6,16 @@ import { allow } from "../services/rate-limit";
 import { gradeAnswer, generateQuestion, listTopics, pickOriginal } from "../services/ai";
 import { HttpError, fail, ok } from "../http";
 import { AiError } from "../services/ai-client";
+import {
+  addSharedGenerated,
+  clearSharedGenerated,
+  getSharedDaily,
+  getSharedState,
+  saveSharedDaily,
+  sharedStoreEnabled,
+  sharedTodayKey,
+} from "../services/shared-store";
+import type { GeneratedQuestion } from "../../shared/types";
 
 type Handler = (req: Request, res: Response) => Promise<void>;
 
@@ -71,16 +81,76 @@ export function createApiRouter(): Router {
     );
   });
 
+  router.get(
+    "/shared/state",
+    wrap(async (_req, res) => {
+      try {
+        res.json(ok(await getSharedState()));
+      } catch {
+        throw new HttpError(
+          "共享状态读取失败",
+          502,
+          "检查服务端的 SHARED_STORE_URL / SHARED_STORE_TOKEN 配置",
+        );
+      }
+    }),
+  );
+
+  router.post(
+    "/shared/generated",
+    wrap(async (req, res) => {
+      const question = (req.body ?? {}) as { question?: GeneratedQuestion };
+      const q = question.question;
+      if (!q || typeof q.id !== "string" || typeof q.title !== "string" || !Array.isArray(q.keyPoints)) {
+        throw new HttpError("题目格式不对", 400);
+      }
+      try {
+        await addSharedGenerated(q);
+        res.json(ok({ saved: true }));
+      } catch {
+        throw new HttpError("共享题目写入失败", 502, "检查共享存储配置");
+      }
+    }),
+  );
+
+  router.delete(
+    "/shared/generated",
+    wrap(async (_req, res) => {
+      try {
+        await clearSharedGenerated();
+        res.json(ok({ cleared: true }));
+      } catch {
+        throw new HttpError("共享题目清空失败", 502, "检查共享存储配置");
+      }
+    }),
+  );
+
   router.post(
     "/daily",
     wrap(async (req, res) => {
-      const body = (req.body ?? {}) as { topicId?: TopicId; difficulty?: 1 | 2 | 3 };
+      const body = (req.body ?? {}) as {
+        topicId?: TopicId;
+        groupId?: string;
+        difficulty?: 1 | 2 | 3;
+        /** true = 换一题，忽略当天共享缓存并覆盖它 */
+        fresh?: boolean;
+      };
+      const day = sharedTodayKey();
+      if (!body.fresh && sharedStoreEnabled()) {
+        const cached = await getSharedDaily(day);
+        if (cached) {
+          res.json(ok(cached));
+          return;
+        }
+      }
       const topicId = body.topicId ?? listTopics()[Math.floor(Math.random() * listTopics().length)].id;
       const question = await generateQuestion({
         topicId,
+        groupId: body.groupId,
         difficulty: body.difficulty,
         provider: resolveProvider(overrideOf(req)),
       });
+      if (sharedStoreEnabled()) await saveSharedDaily(day, question);
       res.json(ok(question));
     }),
   );

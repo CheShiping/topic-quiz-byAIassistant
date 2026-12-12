@@ -1,4 +1,10 @@
-import type { ProviderOverride } from "@shared/types";
+import type { GeneratedQuestion, ProviderOverride } from "@shared/types";
+
+export interface SharedState {
+  enabled: boolean;
+  daily: Record<string, GeneratedQuestion>;
+  generated: GeneratedQuestion[];
+}
 
 export class ApiError extends Error {
   constructor(
@@ -57,4 +63,18 @@ export function postJson<T>(
     method: "POST",
     body: JSON.stringify({ ...body, provider }),
   });
+}
+
+/** 全站共享的今日一题 + 出题记录；未配置共享存储时 enabled=false */
+export function getSharedState(): Promise<SharedState> {
+  return getJson<SharedState>("/api/shared/state");
+}
+
+/** 写一条出题记录；失败只影响共享，不影响本机使用 */
+export function postSharedGenerated(question: GeneratedQuestion): Promise<unknown> {
+  return postJson("/api/shared/generated", { question });
+}
+
+export function clearSharedGenerated(): Promise<unknown> {
+  return request("/api/shared/generated", { method: "DELETE" });
 }

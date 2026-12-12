@@ -15,7 +15,6 @@ export function DailyPage() {
   const provider = useAppStore((s) => s.provider);
   const daily = useAppStore((s) => s.daily);
   const putDaily = useAppStore((s) => s.putDaily);
-  const dropDaily = useAppStore((s) => s.dropDaily);
   const addHistory = useAppStore((s) => s.addHistory);
   const addGenerated = useAppStore((s) => s.addGenerated);
 
@@ -36,13 +35,12 @@ export function DailyPage() {
       try {
         const q = await postJson<GeneratedQuestion>(
           "/api/daily",
-          point ? { topicId: point.topicId, groupId: point.groupId } : {},
+          { ...(point ?? {}), fresh },
           provider,
         );
         setQuestion(q);
         putDaily(key, q);
         addGenerated(q);
-        if (fresh) dropDaily(key);
       } catch (e) {
         const err = e as ApiError;
         toast.error(err.message, { description: err.hint });
@@ -50,7 +48,7 @@ export function DailyPage() {
         setLoading(false);
       }
     },
-    [addGenerated, dropDaily, key, provider, putDaily],
+    [addGenerated, key, provider, putDaily],
   );
 
   useEffect(() => {
@@ -98,7 +96,7 @@ export function DailyPage() {
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">今日一题</h1>
         <span className="text-[13px] text-muted-ink">{prettyDate()}</span>
         <span className="num ml-auto text-[12px] text-muted-ink-soft">
-          每天从四册里随机出一道新题，当天不重样
+          全站每天同一道题，当天不重样
         </span>
       </header>
 
@@ -157,7 +155,7 @@ export function DailyPage() {
                       onClick={() => void generate(true)}
                       disabled={loading}
                     >
-                      换一题
+                      换一题（全站）
                     </Button>
                     {question.groupId ? (
                       <Button

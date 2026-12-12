@@ -57,6 +57,16 @@ LLM_MODEL=deepseek-chat
 
 可选：`ACCESS_CODE=` 打开访问码门禁；`RATE_LIMIT_PER_MIN=20` 限制单 IP 每分钟请求数。
 
+## 跨浏览器共享（可选）
+
+默认所有状态都存在浏览器本机。要让所有访客看到**同一道今日一题**和**同一份出题记录**：
+
+1. 在 Vercel Dashboard → Marketplace 安装 **Upstash Redis** 并连接本项目（会自动注入 `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`）；也可以手动配置 `SHARED_STORE_URL` / `SHARED_STORE_TOKEN`。
+2. 重新部署。服务端用这个 KV 保存 `tq.v1.shared.daily`（当天题目，只留最近 7 天）和 `tq.v1.shared.generated`（出题记录，最多 200 条）。
+3. 前端启动时会拉取共享状态并覆盖本机缓存；出题、「换一题（全站）」和清空记录都会同步写回。换题会覆盖全站当天那道题。
+
+`provider`（base URL / 模型 / key）只存在浏览器本机，**不会**写进共享存储。没有配置存储时功能保持原来的本机行为，不需要改任何前端设置。
+
 ## 题库副本与同步
 
 `client/public/data/topics/*.json` 是从主站 `IT-practicing/public/data/topics/` 复制过来的一份副本（简答 54 / 计算 50 / 设计 25 / 综合 26，共 155 题）。

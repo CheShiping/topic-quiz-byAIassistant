@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { GeneratedQuestion, GradeResult, ProviderOverride } from "@shared/types";
+import { postSharedGenerated } from "./api";
 
 export interface GradeRecord {
   id: string;
@@ -20,7 +21,7 @@ interface AppState {
   history: GradeRecord[];
   /** 已生成的题目缓存（快速测验用，避免重复出题） */
   quizCache: GeneratedQuestion[];
-  /** 出过的题记录：每日一题、快速测验、专题测验答过的题都在这里，按时间倒序 */
+  /** 出过的题记录：本机缓存；写入时同步到全站共享存储 */
   generated: GeneratedQuestion[];
 
   setProvider: (p: Partial<AppState["provider"]>) => void;
@@ -60,10 +61,13 @@ export const useAppStore = create<AppState>()(
         }),
       addHistory: (r) => set((s) => ({ history: [r, ...s.history].slice(0, 50) })),
       setQuizCache: (q) => set({ quizCache: q }),
-      addGenerated: (q) =>
+      addGenerated: (q) => {
         set((s) => ({
           generated: [q, ...s.generated.filter((x) => x.id !== q.id)].slice(0, 200),
-        })),
+        }));
+        // 同步到全站共享存储；未配置或失败时本机缓存仍然可用
+        void postSharedGenerated(q).catch(() => undefined);
+      },
     }),
     {
       name: "tq.v1.app",

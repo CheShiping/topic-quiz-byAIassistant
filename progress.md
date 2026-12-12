@@ -221,18 +221,29 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 - 本机坑：Vite 清空 `dist/figures` 被沙箱批量删除保护拦住（65~72 个文件 > 阈值 50）。用 PowerShell `Remove-Item -LiteralPath ...\dist -Recurse -Force` 清掉生成目录后重跑即可；不是代码问题，不要改项目配置。
 - 上线提醒：生产环境至少配 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`；建议同时配 `ACCESS_CODE`（非空即开访问码门禁）与 `RATE_LIMIT_PER_MIN`（默认 20），避免公开站点消耗服务端 key。
 
+### 跨浏览器共享全局内容（2026-12-12 22:27）
+
+用户选择「全局共享内容，不接登录」。只共享今日一题与出题记录，`provider` 密钥仍只留本机。
+
+- 新增 `server/services/shared-store.ts`：直接用 fetch 调 Upstash REST（兼容 Vercel Marketplace 注入的 `UPSTASH_REDIS_REST_*`），无新依赖；未配置 `SHARED_STORE_URL/TOKEN` 时所有读写 no-op，前端保持原本机缓存行为。
+- 路由：`GET /api/shared/state`、`POST /api/shared/generated`、`DELETE /api/shared/generated`；`/api/daily` 支持 `fresh`，服务端按北京时间缓存当天题（只留 7 天），出题记录最多 200 条。
+- 前端：`App.tsx` 先 rehydrate 本机缓存，再拉共享状态合并（同 id 去重、按时间倒序）；`addGenerated` 写本机后异步同步服务端；出题记录页「清空」同步删服务端；文案改为「全站每天同一道题 / 换一题（全站）/ 全站共享」。
+- 端到端验证：`build/mock-kv.mjs` + `build/mock-llm.mjs` 起本地假服务，两次 `POST /api/daily` 返回相同 `id/title`，`GET /api/shared/state` → `dailyKeys=1`；`POST /api/shared/generated` → `generated=1`，`DELETE` 后为 0；未配置存储时 `enabled:false` 且出题仍 200。
+- 门禁：`npm run typecheck && npm run test && npm run build && npm run build:api` 全绿，vitest 11/11；`api/index.js` 重新构建为 94.9 KB。
+- `vercel-deploy` 因线上 `/api/health` 还没拿到用户复核结果，改为 blocked；新功能 `global-shared-state` 置为 active。
+
 ---
 
 ## 当前状态
 
-最后更新：2026-12-12 17:33
+最后更新：2026-12-12 22:27
 
-当前目标：推进 `vercel-deploy`——代码与构建产物均已就绪，等待用户解决 Vercel 登录/网络后亲自执行 `vercel --prod`。
+当前目标：推进 `global-shared-state`——全局共享今日一题与出题记录的代码、门禁与本地端到端验证已完成，等待用户在 Vercel 配好共享存储环境变量并部署后做线上复核。
 
-下一步建议：用户在网络可访问 `api.vercel.com` 的终端里登录并配置环境变量后执行 `vercel --prod`（或改用 Vercel Dashboard 导入 GitHub 仓库）；部署后 `curl https://<域名>/api/health` 应返回 `configured:true`。本会话不代跑最终部署。
+下一步建议：在 Vercel Marketplace 安装 Upstash Redis 并连接项目（或手动加 `SHARED_STORE_URL` / `SHARED_STORE_TOKEN`），重新部署后用两个无痕窗口确认今日题一致、出题记录一致；完成后把 `global-shared-state` 改为 done，并补一条线上复核证据。`vercel-deploy` 仍 blocked，等用户提供线上 `/api/health` 复核结果再收尾。
 
 ## 复现命令
 
 - `npm run typecheck && npm run test && npm run build && npm run build:api` → 全绿，vitest 11/11 通过。
-- `vercel dev -L --port 3003` + `curl http://127.0.0.1:3003/api/health` → 200，`{"configured":true,"hasServerKey":true,"overridden":false}`。
-- `git rev-parse HEAD` 与 `git ls-remote origin HEAD` → 均为 `c51fbf5`。
+- `node build/mock-kv.mjs` + `node build/mock-llm.mjs` + `PORT=3012 ... npx tsx server/index.ts` → 两次 `POST /api/daily` 返回相同 `id/title`；`GET /api/shared/state` → `dailyKeys=1`。
+- `POST /api/shared/generated` → `generated=1`；`DELETE /api/shared/generated` → `generated=0`；未配存储时 `enabled:false` 且出题仍 200。

@@ -6,7 +6,7 @@ import { QuizPage } from "./pages/QuizPage";
 import { ExistingQuizPage } from "./pages/ExistingQuizPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { LibraryPage } from "./pages/LibraryPage";
-import { getJson } from "./lib/api";
+import { getJson, getSharedState } from "./lib/api";
 import { useAppStore } from "./lib/store";
 import type { HealthInfo } from "@shared/types";
 
@@ -14,14 +14,30 @@ export function App() {
   const provider = useAppStore((s) => s.provider);
   const [aiReady, setAiReady] = useState<boolean | null>(null);
 
-  // store 开了 skipHydration（避免首帧不一致），这里手动读回本地数据
+  // store 开了 skipHydration（避免首帧不一致）：先读本机缓存，再用全站共享状态覆盖
   useEffect(() => {
-    void useAppStore.persist.rehydrate();
-  }, []);
+    let alive = true;
+    void (async () => {
+      await useAppStore.persist.rehydrate();
+      const shared = await getSharedState().catch(() => null);
+      if (!alive || !shared || !shared.enabled) return;
 
-  // store 开了 skipHydration（避免首帧不一致），这里手动读回本地数据
-  useEffect(() => {
-    void useAppStore.persist.rehydrate();
+      const local = useAppStore.getState();
+      const daily = { ...local.daily, ...shared.daily };
+      const seen = new Set<string>();
+      const generated = [...shared.generated, ...local.generated]
+        .filter((q) => {
+          if (!q?.id || seen.has(q.id)) return false;
+          seen.add(q.id);
+          return true;
+        })
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, 200);
+      useAppStore.setState({ daily, generated });
+    })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   useEffect(() => {

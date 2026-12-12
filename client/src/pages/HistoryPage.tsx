@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GradePanel } from "@/components/GradePanel";
-import { ApiError, postJson } from "@/lib/api";
+import { ApiError, clearSharedGenerated, postJson } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import type { GeneratedQuestion, GradeResult } from "@shared/types";
 
@@ -23,7 +23,7 @@ function timeText(ts: number): string {
   return sameDay ? `今天 ${hm}` : `${d.getMonth() + 1}/${d.getDate()} ${hm}`;
 }
 
-/** 出题记录：所有出过的题都存在本机，按时间倒序，可回看要点，也可直接再答一次 */
+/** 出题记录：全站共享出过的题，按时间倒序，可回看要点，也可直接再答一次 */
 export function HistoryPage() {
   const generated = useAppStore((s) => s.generated);
   const provider = useAppStore((s) => s.provider);
@@ -59,6 +59,7 @@ export function HistoryPage() {
     setGrades({});
     setAnswers({});
     useAppStore.setState({ generated: [] });
+    void clearSharedGenerated().catch(() => undefined);
   }
 
   return (
@@ -66,7 +67,7 @@ export function HistoryPage() {
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">出题记录</h1>
         <span className="text-[13px] text-muted-ink">
-          出过的题都存在这台设备上，最多留 200 道
+          全站共享出过的题，最多留 200 道
         </span>
         {generated.length ? (
           <button
