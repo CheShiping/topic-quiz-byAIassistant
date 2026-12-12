@@ -1,0 +1,170 @@
+import { Router, type NextFunction, type Request, type Response } from "express";
+import type { ProviderOverride, TopicId } from "../../shared/types";
+import { RATE_LIMIT_PER_MIN, providerConfigured, resolveProvider } from "../config";
+import { accessGuard } from "../middleware/guard";
+import { allow } from "../services/rate-limit";
+import { gradeAnswer, generateQuestion, listTopics, pickOriginal } from "../services/ai";
+import { HttpError, fail, ok } from "../http";
+import { AiError } from "../services/ai-client";
+
+type Handler = (req: Request, res: Response) => Promise<void>;
+
+function wrap(fn: Handler) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    fn(req, res).catch(next);
+  };
+}
+
+function clientIp(req: Request): string {
+  const fwd = req.header("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0]!.trim();
+  return req.ip ?? "unknown";
+}
+
+/** 界面临时覆盖的服务商配置；不带就用服务端 .env */
+function overrideOf(req: Request): ProviderOverride | undefined {
+  const body = (req.body ?? {}) as { provider?: ProviderOverride };
+  const p = body.provider;
+  if (!p) return undefined;
+  const out: ProviderOverride = {};
+  if (typeof p.baseUrl === "string" && p.baseUrl.trim()) out.baseUrl = p.baseUrl.trim();
+  if (typeof p.model === "string" && p.model.trim()) out.model = p.model.trim();
+  if (typeof p.apiKey === "string" && p.apiKey.trim()) out.apiKey = p.apiKey.trim();
+  return Object.keys(out).length ? out : undefined;
+}
+
+export function createApiRouter(): Router {
+  const router = Router();
+
+  router.use(accessGuard);
+
+  router.use((req, res, next) => {
+    if (!allow(clientIp(req), RATE_LIMIT_PER_MIN)) {
+      res.status(429).json(fail("请求太频繁", `每分钟最多 ${RATE_LIMIT_PER_MIN} 次`));
+      return;
+    }
+    next();
+  });
+
+  router.get("/health", (req, res) => {
+    const provider = resolveProvider(overrideOf(req));
+    res.json(
+      ok({
+        configured: providerConfigured(provider),
+        baseUrl: provider.baseUrl,
+        model: provider.model,
+        hasServerKey: Boolean((process.env.LLM_API_KEY ?? "").trim()),
+        overridden: provider.overridden,
+      }),
+    );
+  });
+
+  router.get("/topics", (_req, res) => {
+    res.json(
+      ok(
+        listTopics().map((t) => ({
+          id: t.id,
+          title: t.title,
+          groupCount: t.groups.length,
+          groups: t.groups.map((g) => ({ id: g.id, title: g.title })),
+        })),
+      ),
+    );
+  });
+
+  router.post(
+    "/daily",
+    wrap(async (req, res) => {
+      const body = (req.body ?? {}) as { topicId?: TopicId; difficulty?: 1 | 2 | 3 };
+      const topicId = body.topicId ?? listTopics()[Math.floor(Math.random() * listTopics().length)].id;
+      const question = await generateQuestion({
+        topicId,
+        difficulty: body.difficulty,
+        provider: resolveProvider(overrideOf(req)),
+      });
+      res.json(ok(question));
+    }),
+  );
+
+  router.post(
+    "/original",
+    wrap(async (req, res) => {
+      const body = (req.body ?? {}) as { topicId?: TopicId };
+      const topicId = body.topicId ?? listTopics()[0].id;
+      res.json(ok(pickOriginal(topicId)));
+    }),
+  );
+
+  router.post(
+    "/quiz",
+    wrap(async (req, res) => {
+      const body = (req.body ?? {}) as {
+        topicIds?: TopicId[];
+        count?: number;
+        difficulty?: 1 | 2 | 3;
+      };
+      const count = Math.max(1, Math.min(10, Number(body.count ?? 3)));
+      const provider = resolveProvider(overrideOf(req));
+      const topics = listTopics();
+      const pool = body.topicIds?.length
+        ? topics.filter((t) => body.topicIds!.includes(t.id))
+        : topics;
+      if (!pool.length) throw new HttpError("没有可用的专题", 400);
+
+      const questions = [];
+      for (let i = 0; i < count; i += 1) {
+        const topic = pool[Math.floor(Math.random() * pool.length)]!;
+        questions.push(
+          await generateQuestion({
+            topicId: topic.id,
+            difficulty: body.difficulty,
+            provider,
+          }),
+        );
+      }
+      res.json(ok({ questions }));
+    }),
+  );
+
+  router.post(
+    "/grade",
+    wrap(async (req, res) => {
+      const body = (req.body ?? {}) as {
+        title?: string;
+        kind?: string;
+        keyPoints?: string[];
+        userAnswer?: string;
+        referenceAnswer?: string;
+      };
+      if (!body.title) throw new HttpError("缺少题目", 400);
+      if (!Array.isArray(body.keyPoints) || !body.keyPoints.length) {
+        throw new HttpError("缺少评分要点", 400);
+      }
+      const result = await gradeAnswer({
+        title: body.title,
+        kind: body.kind,
+        keyPoints: body.keyPoints,
+        userAnswer: body.userAnswer ?? "",
+        referenceAnswer: body.referenceAnswer,
+        provider: resolveProvider(overrideOf(req)),
+      });
+      res.json(ok(result));
+    }),
+  );
+
+  router.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (err instanceof HttpError) {
+      res.status(err.status).json(fail(err.message, err.hint));
+      return;
+    }
+    if (err instanceof AiError) {
+      res.status(502).json(fail(err.message, err.hint));
+      return;
+    }
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("[topic-quiz] 未处理异常:", err);
+    res.status(500).json(fail(message || "服务器内部错误"));
+  });
+
+  return router;
+}

@@ -1,0 +1,8 @@
+node_modules
+dist
+api/index.js
+.env
+.env.local
+.vercel
+*.log
+.DS_Store

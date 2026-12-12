@@ -1,0 +1,170 @@
+/* 专题测验 · AI 助手
+ * 视觉基线：Etsy 设计系统（docx/etsy.design.md）
+ *   - 画布真白 #ffffff，主文字近黑 #222222
+ *   - 单一强调色 Etsy Orange #f1641e：只给主 CTA、wordmark、命中态
+ *   - 奶油 #fdf6e8 + Etsy Brown #a66523 作为「AI / 评分」侧的次级色
+ *   - 圆角克制：8px 为主、pill 只给主按钮与筛选 chip
+ *   - 阴影只有一档（悬停浮起），其余靠 1px hairline 描边
+ */
+
+@import "tailwindcss";
+
+@source "./";
+@source "../shared";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+
+  /* 品牌与强调 */
+  --etsy-orange: #f1641e;
+  --etsy-orange-pressed: #d44e0d;
+  --etsy-brown: #a66523;
+
+  /* 画布与墨色 */
+  --canvas: #ffffff;
+  --ink: #222222;
+  --body: #3f3f3f;
+  --muted-ink: #595959;
+  --muted-ink-soft: #757575;
+
+  /* 面与线 */
+  --surface-soft: #f6f6f6;
+  --surface-cream: #fdf6e8;
+  --surface-cream-strong: #f5e8c8;
+  --hairline: #d6d6d6;
+  --hairline-soft: #e6e6e6;
+  --border-strong: #bdbdbd;
+
+  /* 语义 */
+  --link-blue: #258ddb;
+  --success: #258635;
+  --error: #b3261e;
+
+  /* 唯一一档阴影 */
+  --shadow-lift: 0 1px 4px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.08);
+
+  --font-ui: "Graphik Webfont", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-wordmark: Guru, "Cooper BT", Georgia, serif;
+
+  /* ---- shadcn 兼容层 ---- */
+  --background: var(--canvas);
+  --foreground: var(--ink);
+  --card: var(--canvas);
+  --card-foreground: var(--ink);
+  --popover: var(--canvas);
+  --popover-foreground: var(--ink);
+  --primary: var(--etsy-orange);
+  --primary-foreground: #ffffff;
+  --secondary: var(--surface-soft);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-soft);
+  --muted-foreground: var(--muted-ink);
+  --accent-color: var(--surface-cream);
+  --accent-foreground: var(--etsy-brown);
+  --destructive: var(--error);
+  --destructive-foreground: #ffffff;
+  --success-foreground: #ffffff;
+  --border: var(--hairline);
+  --input: var(--border-strong);
+  --ring: var(--etsy-orange);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent-color);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-etsy: var(--etsy-orange);
+  --color-etsy-pressed: var(--etsy-orange-pressed);
+  --color-etsy-brown: var(--etsy-brown);
+  --color-cream: var(--surface-cream);
+  --color-cream-strong: var(--surface-cream-strong);
+  --color-surface-soft: var(--surface-soft);
+  --color-hairline: var(--hairline);
+  --color-hairline-soft: var(--hairline-soft);
+  --color-ink: var(--ink);
+  --color-body: var(--body);
+  --color-muted-ink: var(--muted-ink);
+  --color-link: var(--link-blue);
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+  --radius-2xl: 20px;
+
+  --font-sans: var(--font-ui);
+  --font-serif: var(--font-wordmark);
+
+  --shadow-lift: var(--shadow-lift);
+}
+
+@layer base {
+  * {
+    border-color: var(--hairline);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--surface-cream-strong);
+  }
+}
+
+@utility wordmark {
+  font-family: var(--font-wordmark);
+  font-weight: 400;
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+@utility hairline-b {
+  border-bottom: 1px solid var(--hairline);
+}
+
+@utility hover-lift {
+  transition: box-shadow 160ms ease;
+}
+
+@utility hover-lift-hover {
+  &:hover {
+    box-shadow: var(--shadow-lift);
+  }
+}

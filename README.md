@@ -1,0 +1,120 @@
+# 专题测验 · AI 助手
+
+面向江西统考专升本「计算机（信息技术）」四册专题（简答 / 计算 / 设计 / 综合）的 **AI 测验工作台**：
+每天随机出一道新题，答完由 AI 按评分要点逐条判定，直接告诉你漏了哪条。
+
+这是一个**独立站点**，与主站 `IT-practicing` 不共享任何数据与本地存储。
+
+## 它能做什么
+
+| 模块 | 说明 |
+| --- | --- |
+| 今日一题 | 每天从四册里随机出一道新题（当天缓存，不重复、不重复花钱）；作答后 AI 给出分数 + 逐条命中表 |
+| 快速测验 | 自选专题、题数、难度组卷，逐题作答逐题评分 |
+| 专题库 | 四册原题的要点速查，纯本地读取，不调用模型 |
+| AI 设置 | 自定义模型服务商（base URL / 模型 / key），只存在本机浏览器 |
+
+## 技术栈
+
+- 前端：React 19 + Vite + TypeScript + shadcn/ui + Tailwind v4 + zustand + react-router
+- 后端：Express + TypeScript，LLM 调用走服务端（key 不进浏览器）
+- 部署：Vercel（静态 `dist` + serverless `api/index.js`），与同级项目 `ai-diagram-generator` 同款结构
+- 视觉：Etsy 设计系统（`../docx/etsy.design.md`）——真白画布、Etsy Orange 单一强调色、8px 圆角、奶油+棕作为「AI/评分」侧次级色
+
+## 本地跑起来
+
+```bash
+npm ci
+cp .env.example .env      # 填 LLM_BASE_URL / LLM_API_KEY / LLM_MODEL
+npm run dev               # server :3002 + client :5174
+```
+
+打开 http://127.0.0.1:5174 。开发时 Vite 会把 `/api` 代理到 3002。
+
+其它命令：
+
+```bash
+npm run build       # 构建前端到 dist/
+npm run build:api   # 打包 serverless 函数到 api/index.js
+npm run test        # vitest
+npm run typecheck   # 前后端类型检查
+npm run data:anchors  # 从题库重新生成出题锚点
+```
+
+## 模型服务配置
+
+`.env`（服务端默认，key 不出服务器）：
+
+```
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_API_KEY=sk-...
+LLM_MODEL=deepseek-chat
+```
+
+任何 **OpenAI 兼容** 的 Chat Completions 服务都可以，把这三个值换成对应厂商即可，不限 DeepSeek。
+
+界面上也能填（base URL / 模型 / key / 访问码）：只保存在本机浏览器的 localStorage，不写进仓库、不入库，请求时随请求体发给本站服务端转发。
+
+可选：`ACCESS_CODE=` 打开访问码门禁；`RATE_LIMIT_PER_MIN=20` 限制单 IP 每分钟请求数。
+
+## 题库副本与同步
+
+`client/public/data/topics/*.json` 是从主站 `IT-practicing/public/data/topics/` 复制过来的一份副本（简答 54 / 计算 50 / 设计 25 / 综合 26，共 155 题）。
+
+**主站改了题，这里不会自动变。** 同步步骤：
+
+```bash
+cp ../IT-practicing/public/data/topics/*.json client/public/data/topics/
+npm run data:anchors   # 重新生成出题锚点（模型据此出题，保证不超纲）
+```
+
+## 部署到 Vercel（最后一步请自行执行）
+
+```bash
+# 1. 安装并登录
+npm i -g vercel
+vercel login
+
+# 2. 在项目根目录创建/关联项目（项目名建议 topic-quiz-by-ai）
+vercel                 # 首次会让你选 framework preset：Other；并确认 build 命令
+#    或直接：vercel --yes --name topic-quiz-by-ai
+
+# 3. 配置环境变量（一次性，之后在 Dashboard 里也能改）
+vercel env add LLM_BASE_URL production
+vercel env add LLM_API_KEY production
+vercel env add LLM_MODEL production
+# 可选：
+# vercel env add ACCESS_CODE production
+# vercel env add RATE_LIMIT_PER_MIN production
+
+# 4. 生产部署
+vercel --prod
+```
+
+`vercel.json` 已配好：`buildCommand = npm run build && npm run build:api`、`outputDirectory = dist`、`/api/(.*)` → `/api/index`。
+
+部署后自检：
+
+```bash
+curl https://<你的域名>/api/health
+# {"ok":true,"data":{"configured":true,...}}
+```
+
+## 目录结构
+
+```
+client/            前端（React + shadcn/ui）
+  src/components/ui/   shadcn 组件（按 Etsy 规范改过圆角与按钮形态）
+  src/components/layout/Workbench.tsx  工作台外壳（顶栏 + 模块导航 + 主区）
+  src/pages/           四个模块页面
+  src/lib/             api / store / date
+  public/data/topics/  四册题库副本
+server/            Express 服务
+  services/ai-client.ts   OpenAI 兼容客户端
+  services/prompts.ts     出题与评分提示词
+  services/ai.ts          出题、评分、原题兜底
+  routes/index.ts         /api/health /api/topics /api/daily /api/quiz /api/grade /api/original
+  middleware/guard.ts     访问码门禁
+shared/            前后端共用类型 + 出题锚点
+tests/             vitest
+```

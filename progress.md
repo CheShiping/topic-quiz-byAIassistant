@@ -1,0 +1,44 @@
+# 进展记录
+
+## 2026-12-12 · 项目从零搭起来（topic-quiz-byAIassistant）
+
+新站点，位置 `E:/Users/Shiping/逆向everything/IT-practicing/topic-quiz-byAIassistant/`，
+与主站 `IT-practicing` 同级但完全独立（各自 git、各自部署、题库各自一份副本、不共享 localStorage）。
+
+### 架构（照抄 ai-diagram-generator，Vercel + Express + serverless）
+
+- 前端换成 React 19 + Vite + TypeScript + shadcn/ui(new-york) + Tailwind v4 + zustand + react-router；
+  Pinia 是 Vue 专属，React 侧对应物用 zustand。
+- 后端 Express + TS：routes / services(ai-client, ai, prompts, rate-limit) / middleware(guard)；
+  `server/vercel.ts` 经 esbuild 打成 `api/index.js`，`vercel.json` 负责 rewrite。
+- LLM 走服务端，key 不进浏览器；`.env.example` 已经是 OpenAI 兼容三项（baseURL / model / key），换厂商即可。
+
+### 功能
+
+- 今日一题：进站自动生成当天第一题（按日期缓存），作答 → AI 按评分要点逐条判定（分数 / 总评 / 命中表 / 漏点 / 下次怎么答）。
+- 快速测验：选专题（多选 chip）+ 题数 + 难度组卷，逐题评。
+- 专题库：四册原题要点速查，纯本地读取。
+- AI 设置：自定义厂商 + 访问码 + 测试连接；key 只存本机浏览器。
+- 出题锚点：`scripts/build-anchors.mjs` 从四册题库抽出「小节要点 + 3 道原题样例」生成
+  `shared/topic-anchors.json`（36 小节 / 17.5 KB），出题时喂给模型，避免超纲。
+
+### 视觉
+
+Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f1641e` 只给主 CTA 与标识、
+奶油 `#fdf6e8` + Etsy Brown `#a66523` 只给「AI/评分」侧、8px 圆角、单一悬停阴影、72px 顶栏。
+布局是**工作台**（顶栏 + 左侧模块导航 + 主工作区），不是后台仪表盘，也不是瀑布流。
+
+### 验证
+
+- `npm run typecheck`（前后端两份 tsconfig）通过；`npm run test` 11 个用例通过（prompts / extractJson / 评分对齐）。
+- `npm run build` → dist（index.html + assets + data 副本）；`npm run build:api` → api/index.js 87.8 KB。
+- 用本地假模型（`build/mock-llm.mjs`）跑通全链路：
+  `/api/health` → configured；`/api/daily` → 返回题干 + 3 条要点；`/api/grade` → 分数 75 + 命中表。
+- 截图：`build/shot-daily.png`、`shot-grade.png`、`shot-quiz.png`、`shot-quiz-setup.png`、
+  `shot-library.png`、`shot-settings.png`、`shot-mobile.png`（1280px 与 390px）。
+
+### 待办
+
+1. **模型 key 的服务商待确认**：新给的测试 key 在 DeepSeek / Moonshot / SiliconFlow / DashScope / BigModel / OpenRouter 上都返回「key 无效」；OpenAI 与 Anthropic 端点被本机代理拦截，无法验证。需要确认该 key 属于哪家、base URL 与模型名是什么（界面里填也一样）。
+2. `vercel --prod` 由用户亲自执行（README 里有完整命令）。
+3. 主站题库更新后需手动同步副本并重跑 `npm run data:anchors`。

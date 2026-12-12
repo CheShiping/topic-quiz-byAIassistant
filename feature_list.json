@@ -1,0 +1,94 @@
+{
+  "updatedAt": "2026-12-12",
+  "note": "验收点必须是可观察行为；证据写实际跑过的命令与截图文件。",
+  "features": [
+    {
+      "id": "workbench-shell",
+      "title": "Etsy 风格的工作台外壳",
+      "status": "done",
+      "acceptance": [
+        "1280px 下是顶栏 + 左侧模块导航 + 主工作区的工作台布局，不是后台仪表盘，也不是瀑布流",
+        "390px 下左侧导航收起，底部四个标签（今日一题/快速测验/专题库/AI 设置）可切换",
+        "白底、Etsy Orange 只出现在主 CTA 与标识处，卡片 8px 圆角 + 1px 细边",
+        "「模型已就绪 / 未配置模型」状态在顶栏常显"
+      ],
+      "evidence": [
+        "build/shot-daily.png、build/shot-grade.png、build/shot-mobile.png（1280px 与 390px 实测）"
+      ]
+    },
+    {
+      "id": "ai-generate-daily",
+      "title": "每日一题：AI 按四册范围出题",
+      "status": "done",
+      "acceptance": [
+        "进站即生成当天第一题，按日期缓存，当天不再重复生成",
+        "出题提示词带该专题小节的要点与原题样例作为锚点，模型不得超纲",
+        "题目带 2-6 条可逐条打勾的评分要点，题干不依赖图片",
+        "生成失败时给出可读错误与下一步提示，而不是空白页"
+      ],
+      "evidence": [
+        "curl -X POST localhost:3002/api/daily → 返回 title/keyPoints/answer/rationale 完整字段",
+        "tests/prompts.test.ts：出题提示词必须包含册名、小节、要点与原题样例"
+      ]
+    },
+    {
+      "id": "ai-grade",
+      "title": "AI 评分：逐条命中表 + 分数",
+      "status": "done",
+      "acceptance": [
+        "提交作答后返回 0-100 分、一句总评、逐条 hit/partial/miss 判定、漏掉的要点、下次怎么答",
+        "命中表条数与评分要点条数一一对应（模型少给或多给都按要点补齐）",
+        "非法 status 归一为 miss，未作答不给分",
+        "命中表用图标 + 颜色区分三种状态，不只靠文字"
+      ],
+      "evidence": [
+        "curl -X POST localhost:3002/api/grade → {score,verdict,points[],missed[],suggest}",
+        "tests/ai.test.ts：要点对齐、非法 status 归一、漏点统计"
+      ]
+    },
+    {
+      "id": "provider-config",
+      "title": "自定义模型厂商配置（不限 DeepSeek）",
+      "status": "done",
+      "acceptance": [
+        "服务端 .env 可预置默认 baseURL / model / key（key 不出服务器）",
+        "界面可填自己的 baseURL / 模型 / key / 访问码，只存本机浏览器，请求时随请求发给服务端转发",
+        "「测试连接」能立刻返回该配置是否可用",
+        "未配置时调用返回明确提示（去 AI 设置配置），不是 500"
+      ],
+      "evidence": [
+        "curl localhost:3002/api/health → {configured,baseUrl,model,hasServerKey,overridden}",
+        "server/services/ai-client.ts：只依赖 OpenAI 兼容的 /chat/completions"
+      ]
+    },
+    {
+      "id": "topic-library",
+      "title": "四册专题库（本地副本，与主站不互通）",
+      "status": "done",
+      "acceptance": [
+        "专题库列出四册：简答 54 / 计算 50 / 设计 25 / 综合 26，共 155 题",
+        "展开某册能看到小节要点与该节原题的答案要点，纯本地读取不调用模型",
+        "题库是独立副本，主站改动需手动同步（README 写了同步步骤）"
+      ],
+      "evidence": [
+        "client/public/data/topics/*.json（4 册副本）",
+        "scripts/build-anchors.mjs → shared/topic-anchors.json：36 小节 17.5 KB"
+      ]
+    },
+    {
+      "id": "vercel-deploy",
+      "title": "Vercel 部署（静态 + serverless）",
+      "status": "pending",
+      "acceptance": [
+        "vercel.json：buildCommand = npm run build && npm run build:api，outputDirectory = dist，/api/(.*) → /api/index",
+        "npm run build 与 npm run build:api 产出 dist/ 与 api/index.js",
+        "线上 /api/health 返回 configured:true",
+        "最终 vercel --prod 由人工执行（本会话不代跑）"
+      ],
+      "evidence": [
+        "npm run build → dist/index.html + dist/data/topics/*.json；npm run build:api → api/index.js (87.8 KB)",
+        "README「部署到 Vercel」章节含完整命令与自检步骤"
+      ]
+    }
+  ]
+}
