@@ -25,6 +25,7 @@ interface Picked {
 /** 快速测验：先选册，再勾具体考点（小节），AI 只负责在该考点上随机出题 */
 export function QuizPage() {
   const provider = useAppStore((s) => s.provider);
+  const addGenerated = useAppStore((s) => s.addGenerated);
   const [index, setIndex] = useState<TopicMeta[]>([]);
   const [detail, setDetail] = useState<TopicDetail | null>(null);
   const [bookId, setBookId] = useState<string>("");
@@ -72,6 +73,7 @@ export function QuizPage() {
         { points: picked, count, difficulty },
         provider,
       );
+      res.questions.forEach(addGenerated);
       setQuestions(res.questions);
       setAnswers({});
       setGrades({});

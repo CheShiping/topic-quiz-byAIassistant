@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarDays,
   ClipboardCheck,
+  History,
   ListChecks,
   Settings2,
   Sparkles,
@@ -14,6 +15,7 @@ const MODULES = [
   { to: "/exam", label: "专题测验", icon: ClipboardCheck, hint: "答原书题并评分" },
   { to: "/quiz", label: "快速测验", icon: ListChecks, hint: "按考点随机出题" },
   { to: "/library", label: "专题库", icon: BookOpen, hint: "四册原题要点" },
+  { to: "/history", label: "出题记录", icon: History, hint: "出过的题都在这" },
   { to: "/settings", label: "AI 设置", icon: Settings2, hint: "模型服务与访问码" },
 ];
 

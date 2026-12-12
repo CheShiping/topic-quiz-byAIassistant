@@ -20,6 +20,8 @@ interface AppState {
   history: GradeRecord[];
   /** 已生成的题目缓存（快速测验用，避免重复出题） */
   quizCache: GeneratedQuestion[];
+  /** 出过的题记录：每日一题、快速测验、专题测验答过的题都在这里，按时间倒序 */
+  generated: GeneratedQuestion[];
 
   setProvider: (p: Partial<AppState["provider"]>) => void;
   clearProvider: () => void;
@@ -27,6 +29,8 @@ interface AppState {
   dropDaily: (key: string) => void;
   addHistory: (r: GradeRecord) => void;
   setQuizCache: (q: GeneratedQuestion[]) => void;
+  /** 记下一道出过的题（同 id 覆盖，不重复记） */
+  addGenerated: (q: GeneratedQuestion) => void;
 }
 
 const storage = createJSONStorage(() => {
@@ -43,6 +47,7 @@ export const useAppStore = create<AppState>()(
       daily: {},
       history: [],
       quizCache: [],
+      generated: [],
 
       setProvider: (p) => set((s) => ({ provider: { ...s.provider, ...p } })),
       clearProvider: () => set({ provider: {} }),
@@ -55,6 +60,10 @@ export const useAppStore = create<AppState>()(
         }),
       addHistory: (r) => set((s) => ({ history: [r, ...s.history].slice(0, 50) })),
       setQuizCache: (q) => set({ quizCache: q }),
+      addGenerated: (q) =>
+        set((s) => ({
+          generated: [q, ...s.generated.filter((x) => x.id !== q.id)].slice(0, 200),
+        })),
     }),
     {
       name: "tq.v1.app",
@@ -65,6 +74,7 @@ export const useAppStore = create<AppState>()(
         provider: s.provider,
         daily: s.daily,
         history: s.history,
+        generated: s.generated,
       }),
     },
   ),

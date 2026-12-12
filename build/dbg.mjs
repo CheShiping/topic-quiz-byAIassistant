@@ -1,0 +1,30 @@
+import { chromium } from "playwright";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { homedir } from "node:os";
+function cached(){const b=join(process.env.LOCALAPPDATA||join(homedir(),"AppData","Local"),"ms-playwright");if(!existsSync(b))return[];return readdirSync(b).filter(d=>/^chromium-\d+$/.test(d)).sort((a,c)=>Number(c.split("-")[1])-Number(a.split("-")[1])).map(d=>join(b,d,"chrome-win64","chrome.exe")).filter(p=>existsSync(p));}
+let browser;for(const p of [null,...cached()]){try{browser=await chromium.launch(p?{executablePath:p}:{});break;}catch{}}
+const page=await browser.newPage({viewport:{width:1280,height:900}});
+page.on("console",m=>{if(m.type()==="error")console.log("CONSOLE ERR:",m.text());});
+page.on("response",r=>{if(r.url().includes("/api/"))console.log("API",r.status(),r.url());});
+page.on("requestfinished",r=>{if(r.url().includes("/api/"))console.log("FINISHED",r.url());});
+page.on("requestfailed",r=>{if(r.url().includes("/api/"))console.log("FAILED",r.url(),r.failure()?.errorText);});
+await page.goto("http://127.0.0.1:4173/quiz",{waitUntil:"networkidle"});
+await page.waitForSelector("text=选专题册",{timeout:20000});
+console.log("chips:", await page.locator("button:has-text('简答题专项')").count());
+await page.locator("button:has-text('简答题专项')").first().click();
+await page.waitForTimeout(1200);
+console.log("考点按钮数:", await page.locator("button[aria-pressed]").count());
+await page.locator("button:has-text('计算机软硬件基础')").first().click();
+await page.waitForTimeout(500);
+const btn = page.locator("button:has-text('出题')");
+console.log("出题按钮文案:", await btn.first().textContent());
+page.on("pageerror",e=>console.log("PAGEERROR:",e.message));
+await btn.first().click();
+await page.waitForTimeout(1500);
+console.log("点击后 loading 状态:", await page.locator("text=正在").count(), "| 按钮禁用:", await btn.first().isDisabled());
+await page.waitForTimeout(60000);
+console.log("页面上是否有题目:", await page.locator("text=第 1 题").count());
+console.log("错误提示:", await page.locator(".bg-\\[\\#fdeeeb\\]").allTextContents());
+await page.screenshot({path:"build/dbg.png",fullPage:true});
+await browser.close();

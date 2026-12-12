@@ -130,3 +130,18 @@ Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f
    改成与 Input 完全相同的聚焦类，并用 `build/probe-focus.mjs` 读计算样式核对：两者 border/outline/shadow/transition 已完全一致（均为橙色描边 #f1641e）。
 
 真实模型实测：专题测验答「简述计算机的发展阶段的依据及内容」→ 100 分，5 条要点全「答到」，建议「可按第一至第四阶段的顺序列出，表述会更准确」。
+
+### 出题记录持久化 + 模型调用容错（2026-12-12 16:55）
+
+用户指出「不是说要保存出过题吗，你倒是保存啊」。查下来两个真问题：
+
+1. **记录没落地**：`store` 里虽然声明了 `quizCache`，但从没写入过；而且 `skipHydration: true` 之后**新站从没调用 `persist.rehydrate()`**，
+   刷新后 localStorage 里的数据根本读不回来（设置页填的厂商配置、每日一题缓存也一样丢）。
+   - 改：store 增加 `generated`（出过的题，按时间倒序，最多 200 条，同 id 覆盖）；每日一题、快速测验、专题测验答过的题都写入。
+   - 新增页面 `client/src/pages/HistoryPage.tsx`（路由 `/history`），导航加「出题记录」：列表带考点/题型/来源/时间，
+     可展开看评分要点，可就地再答一次让 AI 评分，可一键清空。
+   - `App.tsx` 补 `useAppStore.persist.rehydrate()`。
+2. **模型调用偶发失败**：直连 `ai-gw.juanji.site` 会间歇性 `fetch failed`（代理时好时坏）→ 之前的「默认直连」把偶发失败暴露给了用户。
+   - 改：`ai-client.ts` 改成 **直连 → 代理 → 直连** 三次机会，服务端 5xx 也重试；全失败才报 502，并提示是网络抖动。
+
+实测：快速测验出 3 题 → 刷新后记录 3 条；再答 1 道原书题 → 4 条（2 原书题 / 3 AI 题）。

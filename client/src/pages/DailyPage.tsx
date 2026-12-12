@@ -16,6 +16,7 @@ export function DailyPage() {
   const putDaily = useAppStore((s) => s.putDaily);
   const dropDaily = useAppStore((s) => s.dropDaily);
   const addHistory = useAppStore((s) => s.addHistory);
+  const addGenerated = useAppStore((s) => s.addGenerated);
 
   const key = todayKey();
   const cached = daily[key];
@@ -43,6 +44,7 @@ export function DailyPage() {
         );
         setQuestion(q);
         putDaily(key, q);
+        addGenerated(q);
         if (fresh) dropDaily(key);
       } catch (e) {
         const err = e as ApiError;
@@ -52,7 +54,7 @@ export function DailyPage() {
         setLoading(false);
       }
     },
-    [dropDaily, key, provider, putDaily],
+    [addGenerated, dropDaily, key, provider, putDaily],
   );
 
   useEffect(() => {

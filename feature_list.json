@@ -179,6 +179,35 @@
         "build/probe-focus.mjs：聚焦后读取计算样式，Textarea 与 Input 的 border/outline/shadow/transition 完全一致",
         "build/shot-focus-textarea.png"
       ]
+    },
+    {
+      "id": "question-history",
+      "title": "出过的题全部保存，可回看可再答",
+      "status": "done",
+      "acceptance": [
+        "每日一题、快速测验、专题测验答过的题都写进本机「出题记录」，刷新/重开浏览器仍在",
+        "记录带考点标签、题型、来源（AI 出 / 原书题）与出题时间，最多留 200 条",
+        "记录页可展开看评分要点，并就地再答一次让 AI 评分",
+        "可一键清空记录"
+      ],
+      "evidence": [
+        "e2e：快速测验出 3 题 → 刷新后记录 3 条；再答 1 道原书题 → 4 条（2 原书题 / 3 AI 题）",
+        "build/shot-history2.png"
+      ]
+    },
+    {
+      "id": "llm-network-resilience",
+      "title": "模型调用对网络抖动有容错",
+      "status": "done",
+      "acceptance": [
+        "直连失败时自动改走代理再试，仍失败再回直连重试，共三次机会",
+        "三次都失败才返回 502，并提示「网络抖动，稍后重试」而不是笼统报错",
+        "服务端 5xx 也会重试"
+      ],
+      "evidence": [
+        "实测直连间歇性 fetch failed，加重试后连续 3 次组卷均 200",
+        "server/services/ai-client.ts：直连 → 代理 → 直连"
+      ]
     }
   ]
 }

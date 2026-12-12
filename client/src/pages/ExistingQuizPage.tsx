@@ -14,6 +14,9 @@ interface Picked {
   id: string;
   title: string;
   kind: string;
+  topicId: string;
+  topicTitle: string;
+  groupId: string;
   groupTitle: string;
   keyPoints: string[];
   referenceAnswer?: string;
@@ -25,6 +28,7 @@ interface Picked {
  */
 export function ExistingQuizPage() {
   const provider = useAppStore((s) => s.provider);
+  const addGenerated = useAppStore((s) => s.addGenerated);
   const [index, setIndex] = useState<TopicMeta[]>([]);
   const [detail, setDetail] = useState<TopicDetail | null>(null);
   const [bookId, setBookId] = useState<string>("");
@@ -80,6 +84,19 @@ export function ExistingQuizPage() {
         provider,
       );
       setGrades((g) => ({ ...g, [q.id]: result }));
+      addGenerated({
+        id: q.id,
+        topicId: q.topicId as never,
+        topicTitle: q.topicTitle,
+        groupId: q.groupId,
+        groupTitle: q.groupTitle,
+        kind: q.kind,
+        title: q.title,
+        keyPoints: q.keyPoints,
+        answer: q.referenceAnswer ?? "",
+        source: "original",
+        createdAt: Date.now(),
+      });
     } catch (e) {
       const err = e as ApiError;
       setError(err.message);
@@ -95,6 +112,9 @@ export function ExistingQuizPage() {
       id: q.id,
       title: q.title,
       kind: groupTitle.includes("计算") ? "计算" : "简答",
+      topicId: bookId,
+      topicTitle: detail?.title ?? "",
+      groupId: q.g,
       groupTitle,
       keyPoints: keyPoints.length ? keyPoints : q.answer ? [q.answer] : ["能完整说出该题的作答要点"],
       referenceAnswer: q.answer,
