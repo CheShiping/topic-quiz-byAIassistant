@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   BookOpen,
@@ -5,10 +6,11 @@ import {
   ClipboardCheck,
   History,
   ListChecks,
-  Settings2,
+  Settings2 as SettingsIcon,
   Sparkles,
 } from "lucide-react";
 import { cn } from "cn";
+import { ProviderSheet } from "@/components/ProviderSheet";
 
 const MODULES = [
   { to: "/", label: "今日一题", icon: CalendarDays, hint: "每天一道新题" },
@@ -16,7 +18,6 @@ const MODULES = [
   { to: "/quiz", label: "快速测验", icon: ListChecks, hint: "按考点随机出题" },
   { to: "/library", label: "专题库", icon: BookOpen, hint: "四册原题要点" },
   { to: "/history", label: "出题记录", icon: History, hint: "出过的题都在这" },
-  { to: "/settings", label: "AI 设置", icon: Settings2, hint: "模型服务与访问码" },
 ];
 
 /** 工作台外壳：顶栏 + 左侧模块导航 + 主工作区（移动端改为底部标签） */
@@ -28,6 +29,7 @@ export function Workbench({
   aiReady: boolean | null;
 }) {
   const { pathname } = useLocation();
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   return (
     <div className="min-h-dvh bg-canvas">
@@ -59,19 +61,31 @@ export function Workbench({
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
-            <span
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
               className={cn(
-                "hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:inline-flex",
+                "hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors sm:inline-flex",
                 aiReady === null
-                  ? "bg-surface-soft text-muted-ink"
+                  ? "bg-surface-soft text-muted-ink hover:bg-[#eae4db]"
                   : aiReady
-                    ? "bg-cream text-etsy-brown"
-                    : "bg-[#fdeeeb] text-[#b3261e]",
+                    ? "bg-cream text-etsy-brown hover:bg-cream-strong"
+                    : "bg-[#fdeeeb] text-[#b3261e] hover:bg-[#fbdcd7]",
               )}
+              aria-label="打开 AI 设置"
             >
               <Sparkles className="size-3" aria-hidden />
               {aiReady === null ? "检查中" : aiReady ? "模型已就绪" : "未配置模型"}
-            </span>
+            </button>
+            {/* 移动端没有顶部徽标，用底部导航里的设置入口 */}
+            <button
+              type="button"
+              onClick={() => setSheetOpen(true)}
+              className="rounded-full bg-surface-soft p-2 text-muted-ink md:hidden"
+              aria-label="打开 AI 设置"
+            >
+              <SettingsIcon className="size-4" aria-hidden />
+            </button>
           </div>
         </div>
       </header>
@@ -146,6 +160,8 @@ export function Workbench({
           })}
         </ul>
       </nav>
+
+      <ProviderSheet open={sheetOpen} onOpenChange={setSheetOpen} />
     </div>
   );
 }

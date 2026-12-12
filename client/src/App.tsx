@@ -6,7 +6,6 @@ import { QuizPage } from "./pages/QuizPage";
 import { ExistingQuizPage } from "./pages/ExistingQuizPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { LibraryPage } from "./pages/LibraryPage";
-import { SettingsPage } from "./pages/SettingsPage";
 import { getJson } from "./lib/api";
 import { useAppStore } from "./lib/store";
 import type { HealthInfo } from "@shared/types";
@@ -43,7 +42,6 @@ export function App() {
         <Route path="/quiz" element={<QuizPage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/history" element={<HistoryPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<DailyPage />} />
       </Routes>
     </Workbench>

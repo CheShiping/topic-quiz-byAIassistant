@@ -1,15 +1,28 @@
 import { useEffect, useState } from "react";
+import { Eye, EyeOff, Loader2, Plug, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { getJson } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import type { HealthInfo } from "@shared/types";
 
-export function SettingsPage() {
+/** AI 配置：从右侧抽屉打开，不再单开一个页面 */
+export function ProviderSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
   const provider = useAppStore((s) => s.provider);
   const setProvider = useAppStore((s) => s.setProvider);
   const clearProvider = useAppStore((s) => s.clearProvider);
@@ -19,14 +32,17 @@ export function SettingsPage() {
   const [apiKey, setApiKey] = useState(provider.apiKey ?? "");
   const [accessCode, setAccessCode] = useState(provider.accessCode ?? "");
   const [showKey, setShowKey] = useState(false);
-  const [, setHealth] = useState<HealthInfo | null>(null);
   const [testing, setTesting] = useState(false);
 
+  // 打开时同步一次本机已保存的值
   useEffect(() => {
-    getJson<HealthInfo>("/api/health")
-      .then(setHealth)
-      .catch(() => setHealth(null));
-  }, []);
+    if (!open) return;
+    setBaseUrl(provider.baseUrl ?? "");
+    setModel(provider.model ?? "");
+    setApiKey(provider.apiKey ?? "");
+    setAccessCode(provider.accessCode ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   async function test() {
     setTesting(true);
@@ -36,7 +52,6 @@ export function SettingsPage() {
         model: model || undefined,
         apiKey: apiKey || undefined,
       });
-      setHealth(h);
       if (h.configured) {
         toast.success("配置可用", { description: `${h.model} @ ${h.baseUrl}` });
       } else {
@@ -50,20 +65,22 @@ export function SettingsPage() {
   }
 
   return (
-    <div className="max-w-[720px] space-y-4">
-      <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink">AI 设置</h1>
-        <span className="text-[13px] text-muted-ink">任何 OpenAI 兼容服务都可以，不限 DeepSeek</span>
-      </header>
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-[420px]">
+        <SheetHeader className="border-b border-hairline-soft px-5 py-4 text-left">
+          <SheetTitle className="text-[17px] font-semibold text-ink">AI 设置</SheetTitle>
+          <SheetDescription className="text-[12.5px] text-muted-ink">
+            任何 OpenAI 兼容服务都可以，不限 DeepSeek。留空则用服务端预置的默认配置。
+          </SheetDescription>
+        </SheetHeader>
 
-      <Card>
-        <CardContent className="space-y-4 pt-5">
+        <div className="space-y-4 px-5 py-5">
           <div className="space-y-1.5">
-            <Label htmlFor="baseUrl" className="text-[13px]">
+            <Label htmlFor="p-baseUrl" className="text-[13px]">
               Base URL
             </Label>
             <Input
-              id="baseUrl"
+              id="p-baseUrl"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://你的服务地址/v1"
@@ -75,11 +92,11 @@ export function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="model" className="text-[13px]">
+            <Label htmlFor="p-model" className="text-[13px]">
               模型
             </Label>
             <Input
-              id="model"
+              id="p-model"
               value={model}
               onChange={(e) => setModel(e.target.value)}
               placeholder="模型名，如 gpt-5.6-luna"
@@ -88,12 +105,12 @@ export function SettingsPage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="apiKey" className="text-[13px]">
+            <Label htmlFor="p-key" className="text-[13px]">
               API Key
             </Label>
             <div className="flex gap-2">
               <Input
-                id="apiKey"
+                id="p-key"
                 type={showKey ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
@@ -107,17 +124,21 @@ export function SettingsPage() {
                 onClick={() => setShowKey((v) => !v)}
                 aria-label={showKey ? "隐藏密钥" : "显示密钥"}
               >
-                {showKey ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                {showKey ? (
+                  <EyeOff className="size-4" aria-hidden />
+                ) : (
+                  <Eye className="size-4" aria-hidden />
+                )}
               </Button>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="accessCode" className="text-[13px]">
+            <Label htmlFor="p-code" className="text-[13px]">
               访问码（服务端启用时填）
             </Label>
             <Input
-              id="accessCode"
+              id="p-code"
               value={accessCode}
               onChange={(e) => setAccessCode(e.target.value)}
               placeholder="选填"
@@ -127,10 +148,14 @@ export function SettingsPage() {
 
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <Button
-              onClick={() => setProvider({ baseUrl, model, apiKey, accessCode })}
+              onClick={() => {
+                setProvider({ baseUrl, model, apiKey, accessCode });
+                toast.success("已保存到本机");
+                onOpenChange(false);
+              }}
               className="h-11 rounded-full bg-etsy px-6 text-[15px] font-semibold text-white hover:bg-etsy-pressed"
             >
-              保存到本机
+              保存
             </Button>
             <Button
               variant="secondary"
@@ -138,7 +163,11 @@ export function SettingsPage() {
               onClick={() => void test()}
               disabled={testing}
             >
-              {testing ? <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden /> : null}
+              {testing ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden />
+              ) : (
+                <Plug className="mr-1.5 size-4" aria-hidden />
+              )}
               测试连接
             </Button>
             <Button
@@ -157,21 +186,14 @@ export function SettingsPage() {
             </Button>
           </div>
 
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="space-y-2 pt-5 text-[12.5px] leading-6 text-muted-ink">
-          <p className="flex items-start gap-1.5">
+          <p className="flex items-start gap-1.5 border-t border-hairline-soft pt-3 text-[12px] leading-5 text-muted-ink">
             <ShieldCheck className="mt-[3px] size-4 shrink-0 text-[#258635]" aria-hidden />
             <span>
-              这里填的 key 只存在你这台设备的浏览器里，不写进仓库、不入库；每次请求由本站服务端转发给模型服务。
-              服务端也可以在 .env 里预置一套默认配置，界面不填就用那套。
+              这里填的 key 只存在你这台设备的浏览器里，不写进仓库、不入库；请求由本站服务端转发给模型服务。
             </span>
           </p>
-          <p>服务端已预置一套默认模型配置，界面留空时走那套；这里只显示你本机保存的自定义配置。</p>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
