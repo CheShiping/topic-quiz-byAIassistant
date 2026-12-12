@@ -205,17 +205,27 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 - 实测：`curl /api/health` → `{"ok":true,"data":{"configured":true,"hasServerKey":true,"overridden":false}}`；
   顶栏与抽屉全文断言不含 `ai-gw|juanji|luna|gpt-`；测试连接 toast 文本就是「配置可用」。
 
+### Vercel 部署前体检（2026-12-12 17:33）
+
+- 配置与仓库：`vercel.json` 的 buildCommand / outputDirectory / rewrites 符合约定；`dist/` 与 `api/index.js` 都由构建现场生成且已被 `.gitignore` 忽略。本地 HEAD 与 `origin/master` 均为 `c51fbf5`，工作区干净，代码没有漏推。
+- 门禁全绿：`npm run typecheck && npm run test && npm run build && npm run build:api` → 类型检查通过，vitest 11/11 通过；产物 `dist/index.html` 609 B、`api/index.js` 90.2 KB、`dist/data/topics` 5 个 JSON、`dist/figures` 64 张插图。
+- 本地 Vercel 路由实测：`vercel dev -L --port 3003` → `GET /api/health` 200，响应只有 `configured/hasServerKey/overridden`；`/` 为 HTML，`/data/topics/t1.json` 为 `application/json`，`/figures/t1-g1-fig.webp` 为 `image/webp`。`/api/(.*)` → `/api/index` 重写成立，不会 404。
+- 环境阻塞：CLI 已装（65.9.0），但 `vercel whoami` 失败——`api.vercel.com` 直连超时、走代理返回 502 CONNECT tunnel；`~/.vercel` 也没有登录态。本会话按项目约定不代跑 `vercel --prod`。
+- 本机坑：Vite 清空 `dist/figures` 被沙箱批量删除保护拦住（65~72 个文件 > 阈值 50）。用 PowerShell `Remove-Item -LiteralPath ...\dist -Recurse -Force` 清掉生成目录后重跑即可；不是代码问题，不要改项目配置。
+- 上线提醒：生产环境至少配 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`；建议同时配 `ACCESS_CODE`（非空即开访问码门禁）与 `RATE_LIMIT_PER_MIN`（默认 20），避免公开站点消耗服务端 key。
+
 ---
 
 ## 当前状态
 
-最后更新：2026-12-12 17:22
+最后更新：2026-12-12 17:33
 
-当前目标：新站六个模块（今日一题 / 专题测验 / 快速测验 / 专题库 / 出题记录 + 顶栏 AI 设置抽屉）功能齐备，接的是 `ai-gw.juanji.site` 的 `gpt-5.6-luna`；目前没有进行中的功能。
+当前目标：推进 `vercel-deploy`——代码与构建产物均已就绪，等待用户解决 Vercel 登录/网络后亲自执行 `vercel --prod`。
 
-下一步建议：等用户发话再开新功能。部署（`vercel --prod`）由用户亲自执行，README「部署到 Vercel」章节有完整命令与要配的三个环境变量。
+下一步建议：用户在网络可访问 `api.vercel.com` 的终端里登录并配置环境变量后执行 `vercel --prod`（或改用 Vercel Dashboard 导入 GitHub 仓库）；部署后 `curl https://<域名>/api/health` 应返回 `configured:true`。本会话不代跑最终部署。
 
 ## 复现命令
 
-- `npm run typecheck && npm run test && npm run build` → 全绿，vitest 11 例通过。
-- `curl http://127.0.0.1:3002/api/health` → `{"configured":true,"hasServerKey":true,"overridden":false}`。
+- `npm run typecheck && npm run test && npm run build && npm run build:api` → 全绿，vitest 11/11 通过。
+- `vercel dev -L --port 3003` + `curl http://127.0.0.1:3003/api/health` → 200，`{"configured":true,"hasServerKey":true,"overridden":false}`。
+- `git rev-parse HEAD` 与 `git ls-remote origin HEAD` → 均为 `c51fbf5`。

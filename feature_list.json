@@ -95,7 +95,7 @@
       "id": "vercel-deploy",
       "name": "Vercel 部署（静态 + serverless）",
       "description": "Vercel 部署：静态 dist + serverless api/index.js，最后一步由人工执行。",
-      "status": "pending",
+      "status": "active",
       "dependencies": [
         "provider-config",
         "ai-grade"
@@ -107,8 +107,11 @@
         "最终 vercel --prod 由人工执行（本会话不代跑）"
       ],
       "evidence": [
-        "npm run build → dist/index.html + dist/data/topics/*.json；npm run build:api → api/index.js (87.8 KB)",
-        "README「部署到 Vercel」章节含完整命令与自检步骤"
+        "npm run build → dist/index.html + dist/data/topics/*.json；npm run build:api → api/index.js (90.2 KB)",
+        "npm run typecheck && npm run test && npm run build && npm run build:api → 全绿，vitest 11/11",
+        "vercel dev -L --port 3003 → GET /api/health 200；/data/topics/t1.json 为 application/json；/figures/t1-g1-fig.webp 为 image/webp；/api/(.*) 重写成立",
+        "git rev-parse HEAD 与 git ls-remote origin HEAD 均为 c51fbf5，工作区干净",
+        "README「部署到 Vercel」章节含完整命令与自检步骤；最终 vercel --prod 仍待用户执行"
       ]
     },
     {
