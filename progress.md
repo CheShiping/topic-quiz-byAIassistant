@@ -90,3 +90,13 @@ Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f
    - 前端两步选择：① 选册 ② 勾考点（每个考点显示范围、题量、要点提示，可多选）；按钮文案随选择变成「在选中的 N 个考点上出题」。
    - 出题结果新增 `groupId` / `groupTitle`，题卡上直接显示考点标签；今日一题也标考点，并加「同考点再来一题」。
    - 实测：勾「进制转换」→ 3 道题标签都是「进制转换」，题目确实是该考点（3A.6H 转八进制、45.625D 转二进制再转八进制）。
+
+### 下拉换成 shadcn Select（2026-12-12 16:33）
+
+用户指出题数/难度用的是浏览器原生 `<select>`，不是 shadcn 组件 —— 违反 AGENTS.md「组件统一 shadcn/ui」。
+
+- 新增 `client/src/components/ui/select.tsx`（shadcn new-york 结构，用 `radix-ui` 包的 `Select` 原语）：
+  触发器 8px 圆角 + `#bdbdbd` 描边 + ChevronDown；弹层白底 + 12px 圆角 + hairline + 唯一那档阴影；
+  选中项橙色勾 + 浅橙底；支持键盘与滚动按钮。
+- QuizPage 的题数/难度两个原生 `<select>` 全部替换为 `<Select>`；全项目已无原生 select（e2e 断言 `select` 数量为 0）。
+- 验证：e2e 打开下拉 → 3 个选项 → 选「较难」→ 触发器显示「较难」，无控制台错误。截图 `build/shot-select-open.png`。

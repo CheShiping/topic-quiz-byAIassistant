@@ -3,6 +3,13 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { GradePanel } from "@/components/GradePanel";
 import { ApiError, postJson } from "@/lib/api";
@@ -207,30 +214,35 @@ export function QuizPage() {
               <div className="flex flex-wrap items-end gap-5 pt-1">
                 <label className="text-[13px]">
                   <span className="block font-semibold text-ink">题数</span>
-                  <select
-                    value={count}
-                    onChange={(e) => setCount(Number(e.target.value))}
-                    className="mt-1.5 h-11 rounded-[8px] border border-[#bdbdbd] bg-white px-3 text-[14px] text-ink"
-                  >
-                    {[1, 2, 3, 5].map((n) => (
-                      <option key={n} value={n}>
-                        {n} 题
-                      </option>
-                    ))}
-                  </select>
+                  <Select value={String(count)} onValueChange={(v) => setCount(Number(v))}>
+                    <SelectTrigger className="mt-1.5 w-[124px]" aria-label="题数">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[1, 2, 3, 5].map((n) => (
+                        <SelectItem key={n} value={String(n)}>
+                          {n} 题
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </label>
 
                 <label className="text-[13px]">
                   <span className="block font-semibold text-ink">难度</span>
-                  <select
-                    value={difficulty}
-                    onChange={(e) => setDifficulty(Number(e.target.value) as 1 | 2 | 3)}
-                    className="mt-1.5 h-11 rounded-[8px] border border-[#bdbdbd] bg-white px-3 text-[14px] text-ink"
+                  <Select
+                    value={String(difficulty)}
+                    onValueChange={(v) => setDifficulty(Number(v) as 1 | 2 | 3)}
                   >
-                    <option value={1}>基础</option>
-                    <option value={2}>中等</option>
-                    <option value={3}>较难</option>
-                  </select>
+                    <SelectTrigger className="mt-1.5 w-[124px]" aria-label="难度">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">基础</SelectItem>
+                      <SelectItem value="2">中等</SelectItem>
+                      <SelectItem value="3">较难</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </label>
 
                 <Button
