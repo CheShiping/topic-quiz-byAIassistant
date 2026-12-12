@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,13 +38,11 @@ export function ExistingQuizPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, GradeResult>>({});
   const [grading, setGrading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTopicIndex()
       .then((d) => setIndex(d.topics))
-      .catch(() => setError("题库目录加载失败"));
+      .catch(() => toast.error("题库目录加载失败"));
   }, []);
 
   useEffect(() => {
@@ -56,7 +55,7 @@ export function ExistingQuizPage() {
     setAnswers({});
     fetchTopicDetail(bookId)
       .then(setDetail)
-      .catch(() => setError("该册内容加载失败"));
+      .catch(() => toast.error("该册内容加载失败"));
   }, [bookId]);
 
   const questions = useMemo(() => {
@@ -70,7 +69,6 @@ export function ExistingQuizPage() {
 
   async function grade(q: Picked) {
     setGrading(q.id);
-    setError(null);
     try {
       const result = await postJson<GradeResult>(
         "/api/grade",
@@ -99,8 +97,7 @@ export function ExistingQuizPage() {
       });
     } catch (e) {
       const err = e as ApiError;
-      setError(err.message);
-      setHint(err.hint ?? null);
+      toast.error(err.message, { description: err.hint });
     } finally {
       setGrading(null);
     }
@@ -128,12 +125,6 @@ export function ExistingQuizPage() {
         <span className="text-[13px] text-muted-ink">拿专题库里的原书题来答，AI 按原书要点逐条评分</span>
       </header>
 
-      {error ? (
-        <p className="rounded-[8px] bg-[#fdeeeb] px-3 py-2 text-[13px] text-[#b3261e]">
-          {error}
-          {hint ? ` · ${hint}` : ""}
-        </p>
-      ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <Card>

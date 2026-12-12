@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Eye, EyeOff, Loader2, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,6 @@ export function SettingsPage() {
   const [showKey, setShowKey] = useState(false);
   const [, setHealth] = useState<HealthInfo | null>(null);
   const [testing, setTesting] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
     getJson<HealthInfo>("/api/health")
@@ -30,7 +30,6 @@ export function SettingsPage() {
 
   async function test() {
     setTesting(true);
-    setMessage(null);
     try {
       const h = await getJson<HealthInfo>("/api/health", {
         baseUrl: baseUrl || undefined,
@@ -38,13 +37,13 @@ export function SettingsPage() {
         apiKey: apiKey || undefined,
       });
       setHealth(h);
-      setMessage(
-        h.configured
-          ? `配置可用：${h.model} @ ${h.baseUrl}`
-          : "配置不完整：base URL、模型、key 三者都要有",
-      );
+      if (h.configured) {
+        toast.success("配置可用", { description: `${h.model} @ ${h.baseUrl}` });
+      } else {
+        toast.error("配置不完整", { description: "base URL、模型、key 三者都要有" });
+      }
     } catch (e) {
-      setMessage(`检测失败：${(e as Error).message}`);
+      toast.error("检测失败", { description: (e as Error).message });
     } finally {
       setTesting(false);
     }
@@ -151,16 +150,13 @@ export function SettingsPage() {
                 setModel("");
                 setApiKey("");
                 setAccessCode("");
-                setMessage("已清除本机配置");
+                toast.success("已清除本机配置");
               }}
             >
               清除
             </Button>
           </div>
 
-          {message ? (
-            <p className="rounded-[8px] bg-surface-soft px-3 py-2 text-[13px] text-body">{message}</p>
-          ) : null}
         </CardContent>
       </Card>
 

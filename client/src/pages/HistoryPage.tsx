@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,11 +31,9 @@ export function HistoryPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, GradeResult>>({});
   const [grading, setGrading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   async function grade(q: GeneratedQuestion) {
     setGrading(q.id);
-    setError(null);
     try {
       const result = await postJson<GradeResult>(
         "/api/grade",
@@ -50,7 +49,7 @@ export function HistoryPage() {
       setGrades((g) => ({ ...g, [q.id]: result }));
       addGenerated(q);
     } catch (e) {
-      setError((e as ApiError).message);
+      toast.error((e as ApiError).message);
     } finally {
       setGrading(null);
     }
@@ -81,9 +80,6 @@ export function HistoryPage() {
         ) : null}
       </header>
 
-      {error ? (
-        <p className="rounded-[8px] bg-[#fdeeeb] px-3 py-2 text-[13px] text-[#b3261e]">{error}</p>
-      ) : null}
 
       {!generated.length ? (
         <Card>

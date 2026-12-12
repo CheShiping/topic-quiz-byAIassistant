@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { CircleCheck, CircleSlash, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,14 +27,10 @@ export function DailyPage() {
   const [grade, setGrade] = useState<GradeResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [grading, setGrading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
 
   const generate = useCallback(
     async (fresh: boolean, point?: { topicId: string; groupId: string }) => {
       setLoading(true);
-      setError(null);
-      setHint(null);
       setGrade(null);
       setAnswer("");
       try {
@@ -48,8 +45,7 @@ export function DailyPage() {
         if (fresh) dropDaily(key);
       } catch (e) {
         const err = e as ApiError;
-        setError(err.message);
-        setHint(err.hint ?? null);
+        toast.error(err.message, { description: err.hint });
       } finally {
         setLoading(false);
       }
@@ -67,7 +63,6 @@ export function DailyPage() {
   async function submit() {
     if (!question) return;
     setGrading(true);
-    setError(null);
     try {
       const result = await postJson<GradeResult>(
         "/api/grade",
@@ -91,8 +86,7 @@ export function DailyPage() {
       });
     } catch (e) {
       const err = e as ApiError;
-      setError(err.message);
-      setHint(err.hint ?? null);
+      toast.error(err.message, { description: err.hint });
     } finally {
       setGrading(false);
     }
@@ -108,19 +102,6 @@ export function DailyPage() {
         </span>
       </header>
 
-      {error ? (
-        <Card className="border-[#f0c9c4] bg-[#fdeeeb]">
-          <CardContent className="space-y-2 pt-5">
-            <p className="text-[14px] font-semibold text-[#b3261e]">{error}</p>
-            {hint ? <p className="text-[12.5px] text-[#8a2a22]">{hint}</p> : null}
-            <div className="flex gap-2">
-              <Button variant="secondary" className="rounded-[8px]" onClick={() => void generate(true)}>
-                再试一次
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
 
       {loading ? (
         <Card>

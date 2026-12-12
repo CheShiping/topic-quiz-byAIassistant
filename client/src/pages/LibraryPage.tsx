@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,12 +12,11 @@ export function LibraryPage() {
   const [index, setIndex] = useState<TopicMeta[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [detail, setDetail] = useState<TopicDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTopicIndex()
       .then((d) => setIndex(d.topics))
-      .catch(() => setError("题库数据加载失败"));
+      .catch(() => toast.error("题库数据加载失败"));
   }, []);
 
   async function toggle(id: string) {
@@ -30,7 +30,7 @@ export function LibraryPage() {
     try {
       setDetail(await fetchTopicDetail(id));
     } catch {
-      setError("该册数据加载失败");
+      toast.error("该册数据加载失败");
     }
   }
 
@@ -41,7 +41,6 @@ export function LibraryPage() {
         <span className="text-[13px] text-muted-ink">四册原题的要点与原书插图，纯本地读取，不调用模型</span>
       </header>
 
-      {error ? <p className="text-[13px] text-[#b3261e]">{error}</p> : null}
       {!index.length ? (
         <div className="flex items-center gap-2 py-10 text-[13px] text-muted-ink">
           <Loader2 className="size-4 animate-spin" aria-hidden /> 加载题库…

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,13 +37,11 @@ export function QuizPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grades, setGrades] = useState<Record<string, GradeResult>>({});
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [hint, setHint] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTopicIndex()
       .then((d) => setIndex(d.topics))
-      .catch(() => setError("题库目录加载失败"));
+      .catch(() => toast.error("题库目录加载失败"));
   }, []);
 
   useEffect(() => {
@@ -52,7 +51,7 @@ export function QuizPage() {
     }
     fetchTopicDetail(bookId)
       .then(setDetail)
-      .catch(() => setError("该册内容加载失败"));
+      .catch(() => toast.error("该册内容加载失败"));
   }, [bookId]);
 
   function togglePoint(groupId: string) {
@@ -65,8 +64,6 @@ export function QuizPage() {
 
   async function start() {
     setLoading(true);
-    setError(null);
-    setHint(null);
     try {
       const res = await postJson<{ questions: GeneratedQuestion[] }>(
         "/api/quiz",
@@ -79,15 +76,13 @@ export function QuizPage() {
       setGrades({});
     } catch (e) {
       const err = e as ApiError;
-      setError(err.message);
-      setHint(err.hint ?? null);
+      toast.error(err.message, { description: err.hint });
     } finally {
       setLoading(false);
     }
   }
 
   async function gradeOne(q: GeneratedQuestion) {
-    setError(null);
     try {
       const result = await postJson<GradeResult>(
         "/api/grade",
@@ -103,8 +98,7 @@ export function QuizPage() {
       setGrades((g) => ({ ...g, [q.id]: result }));
     } catch (e) {
       const err = e as ApiError;
-      setError(err.message);
-      setHint(err.hint ?? null);
+      toast.error(err.message, { description: err.hint });
     }
   }
 
@@ -257,12 +251,6 @@ export function QuizPage() {
                 </Button>
               </div>
 
-              {error ? (
-                <p className="rounded-[8px] bg-[#fdeeeb] px-3 py-2 text-[13px] text-[#b3261e]">
-                  {error}
-                  {hint ? ` · ${hint}` : ""}
-                </p>
-              ) : null}
             </CardContent>
           </Card>
         </div>
@@ -284,12 +272,6 @@ export function QuizPage() {
             </Button>
           </div>
 
-          {error ? (
-            <p className="rounded-[8px] bg-[#fdeeeb] px-3 py-2 text-[13px] text-[#b3261e]">
-              {error}
-              {hint ? ` · ${hint}` : ""}
-            </p>
-          ) : null}
 
           <ol className="space-y-3">
             {questions.map((q, i) => {
