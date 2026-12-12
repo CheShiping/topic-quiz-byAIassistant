@@ -2,6 +2,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   BookOpen,
   CalendarDays,
+  ClipboardCheck,
   ListChecks,
   Settings2,
   Sparkles,
@@ -10,7 +11,8 @@ import { cn } from "cn";
 
 const MODULES = [
   { to: "/", label: "今日一题", icon: CalendarDays, hint: "每天一道新题" },
-  { to: "/quiz", label: "快速测验", icon: ListChecks, hint: "按专题抽题组卷" },
+  { to: "/exam", label: "专题测验", icon: ClipboardCheck, hint: "答原书题并评分" },
+  { to: "/quiz", label: "快速测验", icon: ListChecks, hint: "按考点随机出题" },
   { to: "/library", label: "专题库", icon: BookOpen, hint: "四册原题要点" },
   { to: "/settings", label: "AI 设置", icon: Settings2, hint: "模型服务与访问码" },
 ];

@@ -100,3 +100,18 @@ Etsy 设计系统（`../docx/etsy.design.md`）：真白画布、Etsy Orange `#f
   选中项橙色勾 + 浅橙底；支持键盘与滚动按钮。
 - QuizPage 的题数/难度两个原生 `<select>` 全部替换为 `<Select>`；全项目已无原生 select（e2e 断言 `select` 数量为 0）。
 - 验证：e2e 打开下拉 → 3 个选项 → 选「较难」→ 触发器显示「较难」，无控制台错误。截图 `build/shot-select-open.png`。
+
+### 专题测验（答原书题）+ 文本域聚焦统一（2026-12-12 16:45）
+
+用户三条要求：
+
+1. **新增「专题测验」**：拿专题库里现有的原书题来答，再让 AI 按原书要点评分——与「快速测验（AI 出题）」是两个功能。
+   - 新页面 `client/src/pages/ExistingQuizPage.tsx`，路由 `/exam`：① 选册 ② 缩小到小节 ③ 勾原书题 → 作答 → 逐题评分。
+   - 评分要点直接取该题原有的 `lines`（没有就用 `answer`），所以判分口径与原书一致。
+   - 导航顺序改为：**今日一题 → 专题测验 → 快速测验 → 专题库 → AI 设置**。
+2. **AI 设置页不再显示服务端默认配置**（`https://… · 模型 · 已有 key`），改为一句普通说明；占位符也从 DeepSeek 示例换成中性文案。
+3. **文本域聚焦动效与其它输入框一致**：Textarea 原来只写 `focus-visible:border-ink`（聚焦变近黑描边、无光晕），
+   与 shadcn Input 的 `focus-visible:border-ring + ring-[3px] ring-ring/50` 不一致，截图里那条蓝框就是浏览器默认焦点环显形。
+   改成与 Input 完全相同的聚焦类，并用 `build/probe-focus.mjs` 读计算样式核对：两者 border/outline/shadow/transition 已完全一致（均为橙色描边 #f1641e）。
+
+真实模型实测：专题测验答「简述计算机的发展阶段的依据及内容」→ 100 分，5 条要点全「答到」，建议「可按第一至第四阶段的顺序列出，表述会更准确」。

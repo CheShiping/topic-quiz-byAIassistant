@@ -18,7 +18,7 @@ export function SettingsPage() {
   const [apiKey, setApiKey] = useState(provider.apiKey ?? "");
   const [accessCode, setAccessCode] = useState(provider.accessCode ?? "");
   const [showKey, setShowKey] = useState(false);
-  const [health, setHealth] = useState<HealthInfo | null>(null);
+  const [, setHealth] = useState<HealthInfo | null>(null);
   const [testing, setTesting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -67,7 +67,7 @@ export function SettingsPage() {
               id="baseUrl"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://api.deepseek.com/v1"
+              placeholder="https://你的服务地址/v1"
               className="h-12 rounded-[8px] border-[#bdbdbd]"
             />
             <p className="text-[12px] text-muted-ink">
@@ -83,7 +83,7 @@ export function SettingsPage() {
               id="model"
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="deepseek-chat"
+              placeholder="模型名，如 gpt-5.6-luna"
               className="h-12 rounded-[8px] border-[#bdbdbd]"
             />
           </div>
@@ -173,12 +173,7 @@ export function SettingsPage() {
               服务端也可以在 .env 里预置一套默认配置，界面不填就用那套。
             </span>
           </p>
-          {health ? (
-            <p className="num">
-              服务端默认配置：{health.baseUrl || "未设置"} · {health.model || "未设置"} ·{" "}
-              {health.hasServerKey ? "已有 key" : "没有 key"}
-            </p>
-          ) : null}
+          <p>服务端已预置一套默认模型配置，界面留空时走那套；这里只显示你本机保存的自定义配置。</p>
         </CardContent>
       </Card>
     </div>

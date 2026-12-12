@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { Workbench } from "./components/layout/Workbench";
 import { DailyPage } from "./pages/DailyPage";
 import { QuizPage } from "./pages/QuizPage";
+import { ExistingQuizPage } from "./pages/ExistingQuizPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { getJson } from "./lib/api";
@@ -27,6 +28,7 @@ export function App() {
     <Workbench aiReady={aiReady}>
       <Routes>
         <Route path="/" element={<DailyPage />} />
+        <Route path="/exam" element={<ExistingQuizPage />} />
         <Route path="/quiz" element={<QuizPage />} />
         <Route path="/library" element={<LibraryPage />} />
         <Route path="/settings" element={<SettingsPage />} />
