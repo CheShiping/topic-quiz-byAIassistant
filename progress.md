@@ -232,6 +232,15 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 - 门禁：`npm run typecheck && npm run test && npm run build && npm run build:api` 全绿，vitest 11/11；`api/index.js` 重新构建为 94.9 KB。
 - `vercel-deploy` 因线上 `/api/health` 还没拿到用户复核结果，改为 blocked；新功能 `global-shared-state` 置为 active。
 
+### 修复刷新前端路由 404（2026-12-12 22:48）
+
+用户线上刷新页面报 Vercel `404 NOT_FOUND`（请求号 `icn1::wj77q-...`）。根因是 `vercel.json` 只把 `/api/(.*)` 重写到函数，没有给 React Router 的前端路由做 SPA 回退；框架预设为 Other 时 Vercel 不会自动补这个行为。
+
+- 先加全量 `/(.*)` → `/index.html`，本地实测发现题库 JSON、插图、favicon 全被吃成 HTML，已否掉。
+- 最终规则：`/((?!api/|data/|figures/|assets/|favicon).*)` → `/index.html`，只回退前端路由。
+- `vercel dev -L --port 3007` 实测：`/`、`/history`、`/quiz`、`/exam`、`/library`、`/nonexistent-page` 均为 `text/html`；`/data/topics/t1.json` 为 `application/json`，`/figures/t1-g1-fig.webp` 为 `image/webp`，`/favicon.svg` 为 `image/svg+xml`，`/api/health` 与 `/api/shared/state` 仍走函数返回 JSON。
+- 这类改动只动 `vercel.json`，不影响已经通过的 typecheck / test / build / build:api 结果。
+
 ---
 
 ## 当前状态
@@ -240,7 +249,7 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 
 当前目标：推进 `global-shared-state`——全局共享今日一题与出题记录的代码、门禁与本地端到端验证已完成，等待用户在 Vercel 配好共享存储环境变量并部署后做线上复核。
 
-下一步建议：在 Vercel Marketplace 安装 Upstash Redis 并连接项目（或手动加 `SHARED_STORE_URL` / `SHARED_STORE_TOKEN`），重新部署后用两个无痕窗口确认今日题一致、出题记录一致；完成后把 `global-shared-state` 改为 done，并补一条线上复核证据。`vercel-deploy` 仍 blocked，等用户提供线上 `/api/health` 复核结果再收尾。
+下一步建议：Vercel 会因 `vercel.json` 的 SPA 回退规则重新部署，先确认线上刷新 `/history`、`/quiz` 不再 404；再在 Vercel Marketplace 安装 Upstash Redis 并连接项目（或手动加 `SHARED_STORE_URL` / `SHARED_STORE_TOKEN`），用两个无痕窗口确认今日题一致、出题记录一致；完成后把 `global-shared-state` 改为 done。`vercel-deploy` 仍 blocked，等用户提供线上 `/api/health` 复核结果再收尾。
 
 ## 复现命令
 

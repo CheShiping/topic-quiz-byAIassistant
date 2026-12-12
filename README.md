@@ -106,6 +106,7 @@ vercel --prod
 ```
 
 `vercel.json` 已配好：`buildCommand = npm run build && npm run build:api`、`outputDirectory = dist`、`/api/(.*)` → `/api/index`。
+另外有一条 SPA 回退规则：非静态资源路径（排除 `api/`、`data/`、`figures/`、`assets/`、`favicon`）统一回 `/index.html`，所以刷新 `/history`、`/quiz` 这类前端路由不会 404。
 `api/index.js` 必须保留在仓库里（构建时由 `build:api` 重新生成覆盖）：Vercel CLI 68.x 会在构建前校验 `functions` 里的路径，文件若被 git 忽略就会报 `[unused_function]`。
 
 部署后自检：

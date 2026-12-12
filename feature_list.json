@@ -113,7 +113,8 @@
         "git rev-parse HEAD 与 git ls-remote origin HEAD 均为 c51fbf5，工作区干净",
         "README「部署到 Vercel」章节含完整命令与自检步骤；最终 vercel --prod 仍待用户执行",
         "修复 CLI 68.x 的 unused_function：api/index.js 从 .gitignore 移除并纳入仓库，functions 路径在构建前可见",
-        "blocked：线上 /api/health 尚未取得用户提供的 curl 复核结果，暂不标 done"
+        "blocked：线上 /api/health 尚未取得用户提供的 curl 复核结果，暂不标 done",
+        "修复刷新前端路由 404：vercel.json 增加 SPA 回退 /((?!api/|data/|figures/|assets/|favicon).*) → /index.html；vercel dev -L 实测前端路由 200 且静态资源与 /api 不受影响"
       ]
     },
     {
