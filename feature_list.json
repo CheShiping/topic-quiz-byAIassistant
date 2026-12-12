@@ -111,7 +111,8 @@
         "npm run typecheck && npm run test && npm run build && npm run build:api → 全绿，vitest 11/11",
         "vercel dev -L --port 3003 → GET /api/health 200；/data/topics/t1.json 为 application/json；/figures/t1-g1-fig.webp 为 image/webp；/api/(.*) 重写成立",
         "git rev-parse HEAD 与 git ls-remote origin HEAD 均为 c51fbf5，工作区干净",
-        "README「部署到 Vercel」章节含完整命令与自检步骤；最终 vercel --prod 仍待用户执行"
+        "README「部署到 Vercel」章节含完整命令与自检步骤；最终 vercel --prod 仍待用户执行",
+        "修复 CLI 68.x 的 unused_function：api/index.js 从 .gitignore 移除并纳入仓库，functions 路径在构建前可见"
       ]
     },
     {

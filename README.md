@@ -96,6 +96,7 @@ vercel --prod
 ```
 
 `vercel.json` 已配好：`buildCommand = npm run build && npm run build:api`、`outputDirectory = dist`、`/api/(.*)` → `/api/index`。
+`api/index.js` 必须保留在仓库里（构建时由 `build:api` 重新生成覆盖）：Vercel CLI 68.x 会在构建前校验 `functions` 里的路径，文件若被 git 忽略就会报 `[unused_function]`。
 
 部署后自检：
 

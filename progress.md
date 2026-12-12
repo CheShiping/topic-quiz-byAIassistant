@@ -211,6 +211,13 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 - 门禁全绿：`npm run typecheck && npm run test && npm run build && npm run build:api` → 类型检查通过，vitest 11/11 通过；产物 `dist/index.html` 609 B、`api/index.js` 90.2 KB、`dist/data/topics` 5 个 JSON、`dist/figures` 64 张插图。
 - 本地 Vercel 路由实测：`vercel dev -L --port 3003` → `GET /api/health` 200，响应只有 `configured/hasServerKey/overridden`；`/` 为 HTML，`/data/topics/t1.json` 为 `application/json`，`/figures/t1-g1-fig.webp` 为 `image/webp`。`/api/(.*)` → `/api/index` 重写成立，不会 404。
 - 环境阻塞：CLI 已装（65.9.0），但 `vercel whoami` 失败——`api.vercel.com` 直连超时、走代理返回 502 CONNECT tunnel；`~/.vercel` 也没有登录态。本会话按项目约定不代跑 `vercel --prod`。
+
+### Vercel CLI 68.x 的 unused_function 修复（2026-12-12 17:38）
+
+用户实测 CLI 68.9.0 报 `[unused_function] The pattern "api/index.js" ... doesn't match any Serverless Functions inside the api directory`。
+根因是 `api/index.js` 原本被 `.gitignore` 忽略，Vercel 上传源码/构建前校验时看不到这个文件；`functions` 里的 glob 必须匹配已存在的源码文件。
+处理：从 `.gitignore` 移除 `api/index.js` 并把当前产物纳入仓库（构建时 `npm run build:api` 原地覆盖），README 补了原因说明。
+产物已 grep 过，不含 `sk-` 密钥、默认模型名或默认网关地址。
 - 本机坑：Vite 清空 `dist/figures` 被沙箱批量删除保护拦住（65~72 个文件 > 阈值 50）。用 PowerShell `Remove-Item -LiteralPath ...\dist -Recurse -Force` 清掉生成目录后重跑即可；不是代码问题，不要改项目配置。
 - 上线提醒：生产环境至少配 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`；建议同时配 `ACCESS_CODE`（非空即开访问码门禁）与 `RATE_LIMIT_PER_MIN`（默认 20），避免公开站点消耗服务端 key。
 
