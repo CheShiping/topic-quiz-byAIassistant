@@ -204,3 +204,18 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 - 抽屉描述里的「不限 DeepSeek」→ 改成「任何兼容 OpenAI Chat Completions 的服务都可以」。
 - 实测：`curl /api/health` → `{"ok":true,"data":{"configured":true,"hasServerKey":true,"overridden":false}}`；
   顶栏与抽屉全文断言不含 `ai-gw|juanji|luna|gpt-`；测试连接 toast 文本就是「配置可用」。
+
+---
+
+## 当前状态
+
+最后更新：2026-12-12 17:22
+
+当前目标：新站六个模块（今日一题 / 专题测验 / 快速测验 / 专题库 / 出题记录 + 顶栏 AI 设置抽屉）功能齐备，接的是 `ai-gw.juanji.site` 的 `gpt-5.6-luna`；目前没有进行中的功能。
+
+下一步建议：等用户发话再开新功能。部署（`vercel --prod`）由用户亲自执行，README「部署到 Vercel」章节有完整命令与要配的三个环境变量。
+
+## 复现命令
+
+- `npm run typecheck && npm run test && npm run build` → 全绿，vitest 11 例通过。
+- `curl http://127.0.0.1:3002/api/health` → `{"configured":true,"hasServerKey":true,"overridden":false}`。

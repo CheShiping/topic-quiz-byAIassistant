@@ -1,11 +1,13 @@
 {
   "updatedAt": "2026-12-12",
-  "note": "验收点必须是可观察行为；证据写实际跑过的命令与截图文件。",
+  "note": "只允许一个 active 功能；status 取值 todo | active | done | blocked。name 是功能标题，description 是一句话说明，dependencies 列出依赖的功能 id。acceptance 必须是可观察行为，evidence 必须是可复核的东西（命令输出、截图、commit）。",
   "features": [
     {
       "id": "workbench-shell",
-      "title": "Etsy 风格的工作台外壳",
+      "name": "Etsy 风格的工作台外壳",
+      "description": "Etsy 风格的工作台外壳：顶栏 + 左侧模块导航 + 主工作区，移动端收成底部标签。",
       "status": "done",
+      "dependencies": [],
       "acceptance": [
         "1280px 下是顶栏 + 左侧模块导航 + 主工作区的工作台布局，不是后台仪表盘，也不是瀑布流",
         "390px 下左侧导航收起，底部四个标签（今日一题/快速测验/专题库/AI 设置）可切换",
@@ -18,8 +20,12 @@
     },
     {
       "id": "ai-generate-daily",
-      "title": "每日一题：AI 按四册范围出题",
+      "name": "每日一题：AI 按四册范围出题",
+      "description": "每日一题：AI 按四册锚点随机出一道新题，当天缓存不重复生成。",
       "status": "done",
+      "dependencies": [
+        "workbench-shell"
+      ],
       "acceptance": [
         "进站即生成当天第一题，按日期缓存，当天不再重复生成",
         "出题提示词带该专题小节的要点与原题样例作为锚点，模型不得超纲",
@@ -33,8 +39,12 @@
     },
     {
       "id": "ai-grade",
-      "title": "AI 评分：逐条命中表 + 分数",
+      "name": "AI 评分：逐条命中表 + 分数",
+      "description": "AI 评分：逐条命中表（hit/partial/miss）+ 分数 + 总评 + 下次怎么答。",
       "status": "done",
+      "dependencies": [
+        "ai-generate-daily"
+      ],
       "acceptance": [
         "提交作答后返回 0-100 分、一句总评、逐条 hit/partial/miss 判定、漏掉的要点、下次怎么答",
         "命中表条数与评分要点条数一一对应（模型少给或多给都按要点补齐）",
@@ -48,8 +58,10 @@
     },
     {
       "id": "provider-config",
-      "title": "自定义模型厂商配置（不限 DeepSeek）",
+      "name": "自定义模型厂商配置（不限 DeepSeek）",
+      "description": "自定义模型厂商配置：服务端 .env 预置默认，界面可临时覆盖，只存本机浏览器。",
       "status": "done",
+      "dependencies": [],
       "acceptance": [
         "服务端 .env 可预置默认 baseURL / model / key（key 不出服务器）",
         "界面可填自己的 baseURL / 模型 / key / 访问码，只存本机浏览器，请求时随请求发给服务端转发",
@@ -63,8 +75,12 @@
     },
     {
       "id": "topic-library",
-      "title": "四册专题库（本地副本，与主站不互通）",
+      "name": "四册专题库（本地副本，与主站不互通）",
+      "description": "四册专题库要点速查，纯本地读取不调用模型，含原书插图。",
       "status": "done",
+      "dependencies": [
+        "workbench-shell"
+      ],
       "acceptance": [
         "专题库列出四册：简答 54 / 计算 50 / 设计 25 / 综合 26，共 155 题",
         "展开某册能看到小节要点与该节原题的答案要点，纯本地读取不调用模型",
@@ -77,8 +93,13 @@
     },
     {
       "id": "vercel-deploy",
-      "title": "Vercel 部署（静态 + serverless）",
+      "name": "Vercel 部署（静态 + serverless）",
+      "description": "Vercel 部署：静态 dist + serverless api/index.js，最后一步由人工执行。",
       "status": "pending",
+      "dependencies": [
+        "provider-config",
+        "ai-grade"
+      ],
       "acceptance": [
         "vercel.json：buildCommand = npm run build && npm run build:api，outputDirectory = dist，/api/(.*) → /api/index",
         "npm run build 与 npm run build:api 产出 dist/ 与 api/index.js",
@@ -92,8 +113,12 @@
     },
     {
       "id": "topic-library-figures",
-      "title": "题库原书插图搬过来并能看大图",
+      "name": "题库原书插图搬过来并能看大图",
+      "description": "题库原书插图搬进本项目并能点开看大图。",
       "status": "done",
+      "dependencies": [
+        "topic-library"
+      ],
       "acceptance": [
         "四册题库引用的 62 张原书插图（流程图、符号表、数组表、E-R 图、成绩统计表等）全部复制到本项目 client/public/figures",
         "专题库展开后能看到册级考纲表、小节配图（流程图符号表、三种基本结构等）与每道题的原书插图",
@@ -107,8 +132,13 @@
     },
     {
       "id": "quiz-pick-points",
-      "title": "快速测验由用户自主选考点，AI 只负责随机出题",
+      "name": "快速测验由用户自主选考点，AI 只负责随机出题",
+      "description": "快速测验由用户自主勾选考点出题，AI 只负责在该考点上随机出题。",
       "status": "done",
+      "dependencies": [
+        "ai-generate-daily",
+        "topic-library"
+      ],
       "acceptance": [
         "快速测验第一步选册，第二步勾具体考点（小节），每个考点显示范围、题量与要点提示，可多选",
         "不勾考点＝在该册内随机抽点出题；勾了＝只在选中的考点上出题",
@@ -124,8 +154,13 @@
     },
     {
       "id": "exam-existing-questions",
-      "title": "专题测验：答专题库里的原书题并让 AI 评分",
+      "name": "专题测验：答专题库里的原书题并让 AI 评分",
+      "description": "专题测验：答专题库里现成的原书题，AI 按原书要点评分。",
       "status": "done",
+      "dependencies": [
+        "ai-grade",
+        "topic-library"
+      ],
       "acceptance": [
         "导航里「专题测验」排在「快速测验」前面：今日一题 → 专题测验 → 快速测验 → 专题库 → AI 设置",
         "专题测验的题目来自专题库的现有原书题（不是 AI 新出的），可按册、再按小节筛选",
@@ -139,8 +174,12 @@
     },
     {
       "id": "focus-ring-consistency",
-      "title": "文本域聚焦动效与其它输入框一致",
+      "name": "文本域聚焦动效与其它输入框一致",
+      "description": "文本域聚焦动效与其它输入框一致，不再出现浏览器默认焦点环。",
       "status": "done",
+      "dependencies": [
+        "workbench-shell"
+      ],
       "acceptance": [
         "Textarea 聚焦时为橙色描边 + 与 shadcn Input 同规格光晕，不再出现浏览器默认蓝色焦点环",
         "Textarea 与 Input 的 transition（color/box-shadow 0.15s）一致",
@@ -153,8 +192,13 @@
     },
     {
       "id": "exam-existing-questions",
-      "title": "专题测验：答专题库里的原书题并让 AI 评分",
+      "name": "专题测验：答专题库里的原书题并让 AI 评分",
+      "description": "专题测验：答专题库里现成的原书题，AI 按原书要点评分。",
       "status": "done",
+      "dependencies": [
+        "ai-grade",
+        "topic-library"
+      ],
       "acceptance": [
         "导航里「专题测验」排在「快速测验」前面：今日一题 → 专题测验 → 快速测验 → 专题库 → AI 设置",
         "专题测验的题目来自专题库的现有原书题（不是 AI 新出的），可按册、再按小节筛选",
@@ -168,8 +212,12 @@
     },
     {
       "id": "focus-ring-consistency",
-      "title": "文本域聚焦动效与其它输入框一致",
+      "name": "文本域聚焦动效与其它输入框一致",
+      "description": "文本域聚焦动效与其它输入框一致，不再出现浏览器默认焦点环。",
       "status": "done",
+      "dependencies": [
+        "workbench-shell"
+      ],
       "acceptance": [
         "Textarea 聚焦时为橙色描边 + 与 shadcn Input 同规格光晕，不再出现浏览器默认蓝色焦点环",
         "Textarea 与 Input 的 transition（color/box-shadow 0.15s）一致",
@@ -182,8 +230,12 @@
     },
     {
       "id": "question-history",
-      "title": "出过的题全部保存，可回看可再答",
+      "name": "出过的题全部保存，可回看可再答",
+      "description": "出过的题全部保存并可回看、可再答一次。",
       "status": "done",
+      "dependencies": [
+        "ai-generate-daily"
+      ],
       "acceptance": [
         "每日一题、快速测验、专题测验答过的题都写进本机「出题记录」，刷新/重开浏览器仍在",
         "记录带考点标签、题型、来源（AI 出 / 原书题）与出题时间，最多留 200 条",
@@ -197,8 +249,12 @@
     },
     {
       "id": "llm-network-resilience",
-      "title": "模型调用对网络抖动有容错",
+      "name": "模型调用对网络抖动有容错",
+      "description": "模型调用对网络抖动有容错：直连失败自动改走代理重试。",
       "status": "done",
+      "dependencies": [
+        "ai-generate-daily"
+      ],
       "acceptance": [
         "直连失败时自动改走代理再试，仍失败再回直连重试，共三次机会",
         "三次都失败才返回 502，并提示「网络抖动，稍后重试」而不是笼统报错",
@@ -211,8 +267,12 @@
     },
     {
       "id": "error-toast",
-      "title": "失败提示改成右下角弹出，不再用行内红条",
+      "name": "失败提示改成右下角弹出，不再用行内红条",
+      "description": "接口失败改为右下角 toast 弹出，页面内不再插红条。",
       "status": "done",
+      "dependencies": [
+        "workbench-shell"
+      ],
       "acceptance": [
         "任何接口失败（502、超时、网络不通）都以右下角 toast 弹出，不在页面里插红条",
         "toast 分标题与说明两层：标题是错误摘要，说明是排查建议",
@@ -226,8 +286,12 @@
     },
     {
       "id": "provider-sheet",
-      "title": "AI 设置改成右侧抽屉，入口是顶栏「模型已就绪」",
+      "name": "AI 设置改成右侧抽屉，入口是顶栏「模型已就绪」",
+      "description": "AI 设置改成右侧抽屉，入口是顶栏的模型状态徽标。",
       "status": "done",
+      "dependencies": [
+        "provider-config"
+      ],
       "acceptance": [
         "AI 设置不再是独立页面：左侧导航、顶部导航、底部标签里都没有它",
         "点击顶栏「模型已就绪 / 未配置模型」徽标即从右侧滑出抽屉",
@@ -246,8 +310,12 @@
     },
     {
       "id": "shadcn-animations",
-      "title": "shadcn 进出场动效恢复（补 tw-animate-css）",
+      "name": "shadcn 进出场动效恢复（补 tw-animate-css）",
+      "description": "补装 tw-animate-css，恢复 shadcn 抽屉/下拉/弹层的进出场动效。",
       "status": "done",
+      "dependencies": [
+        "provider-sheet"
+      ],
       "acceptance": [
         "安装并引入 tw-animate-css（shadcn new-york 在 Tailwind v4 下的动画库），animate-in / fade-in-0 / slide-in-from-right 等类真正生效",
         "AI 设置抽屉从右侧滑入（enter 0.5s）、关闭滑出（exit 0.3s），遮罩淡入淡出",

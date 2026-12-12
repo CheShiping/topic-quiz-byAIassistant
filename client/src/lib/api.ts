@@ -14,14 +14,15 @@ async function request<T>(
   path: string,
   init: RequestInit & { provider?: ProviderOverride } = {},
 ): Promise<T> {
-  const { provider, ...rest } = init;
+  // provider 只用于类型声明，不参与请求（它由 postJson 放进 body）
+  const { provider: _provider, ...rest } = init;
   let res: Response;
   try {
     res = await fetch(path, {
       ...rest,
       headers: { "content-type": "application/json", ...(rest.headers ?? {}) },
     });
-  } catch (e) {
+  } catch {
     throw new ApiError(
       "连不上服务端",
       "确认 API 已启动（本地 npm run dev，或 npm run start + vite preview），线上检查 /api/health 是否可达",
@@ -29,7 +30,7 @@ async function request<T>(
   }
 
   const text = await res.text();
-  let data: unknown = null;
+  let data: unknown;
   try {
     data = text ? JSON.parse(text) : null;
   } catch {
