@@ -1151,15 +1151,15 @@ async function getProxyAgent() {
   }
   return await proxyAgentPromise;
 }
-async function rawFetch(url2, init, viaProxy) {
+async function rawFetch(url, init, viaProxy) {
   let res;
   if (viaProxy) {
     const agent = await getProxyAgent();
     if (!agent) throw new Error("\u6CA1\u6709\u53EF\u7528\u7684\u4EE3\u7406");
     const { fetch: undiciFetch } = await import("undici");
-    res = await undiciFetch(url2, { ...init, dispatcher: agent });
+    res = await undiciFetch(url, { ...init, dispatcher: agent });
   } else {
-    res = await fetch(url2, init);
+    res = await fetch(url, init);
   }
   const text = await res.text();
   return { ok: res.ok, status: res.status, text };
@@ -1456,25 +1456,43 @@ function fail(message, hint) {
 }
 
 // server/services/shared-store.ts
-function firstEnv(...names) {
+var DAILY_KEY = "tq.v1.shared.daily";
+var GENERATED_KEY = "tq.v1.shared.generated";
+function envValue(...names) {
   for (const name of names) {
     const value = process.env[name]?.trim();
     if (value) return value;
   }
   return "";
 }
-var url = firstEnv("SHARED_STORE_URL", "UPSTASH_REDIS_REST_URL").replace(/\/+$/, "");
-var token = firstEnv("SHARED_STORE_TOKEN", "UPSTASH_REDIS_REST_TOKEN");
-var DAILY_KEY = "tq.v1.shared.daily";
-var GENERATED_KEY = "tq.v1.shared.generated";
+function storeConfig() {
+  const url = envValue(
+    "SHARED_STORE_URL",
+    "UPSTASH_REDIS_REST_URL",
+    "KV_REST_API_URL"
+  ).replace(/\/+$/, "");
+  const writeToken = envValue(
+    "SHARED_STORE_TOKEN",
+    "UPSTASH_REDIS_REST_TOKEN",
+    "KV_REST_API_TOKEN"
+  );
+  const readToken = envValue("SHARED_STORE_READ_TOKEN", "KV_REST_API_READ_ONLY_TOKEN") || writeToken;
+  return { url, writeToken, readToken };
+}
 function sharedStoreEnabled() {
-  return Boolean(url && token);
+  const { url, readToken } = storeConfig();
+  return Boolean(url && readToken);
+}
+function sharedStoreWritable() {
+  const { url, writeToken } = storeConfig();
+  return Boolean(url && writeToken);
 }
 function sharedTodayKey() {
   return new Date(Date.now() + 8 * 60 * 60 * 1e3).toISOString().slice(0, 10);
 }
-async function command(...args) {
-  if (!sharedStoreEnabled()) return null;
+async function command(token, ...args) {
+  const { url } = storeConfig();
+  if (!url || !token) return null;
   const res = await fetch(url, {
     method: "POST",
     headers: {
@@ -1518,12 +1536,13 @@ function parseGenerated(raw) {
   }
 }
 async function getSharedState() {
+  const { readToken } = storeConfig();
   if (!sharedStoreEnabled()) {
     return { enabled: false, daily: {}, generated: [] };
   }
   const [dailyRaw, generatedRaw] = await Promise.all([
-    command("GET", DAILY_KEY),
-    command("GET", GENERATED_KEY)
+    command(readToken, "GET", DAILY_KEY),
+    command(readToken, "GET", GENERATED_KEY)
   ]);
   return {
     enabled: true,
@@ -1536,25 +1555,25 @@ async function getSharedDaily(key) {
   return state.daily[key] ?? null;
 }
 async function saveSharedDaily(key, question) {
-  if (!sharedStoreEnabled()) return;
+  if (!sharedStoreWritable()) return;
   const state = await getSharedState();
   state.daily[key] = question;
   const keys = Object.keys(state.daily).sort();
   for (const old of keys.slice(0, Math.max(0, keys.length - 7))) {
     delete state.daily[old];
   }
-  await command("SET", DAILY_KEY, JSON.stringify(state.daily));
+  await command(storeConfig().writeToken, "SET", DAILY_KEY, JSON.stringify(state.daily));
 }
 async function addSharedGenerated(question) {
-  if (!sharedStoreEnabled()) return;
+  if (!sharedStoreWritable()) return;
   if (!isQuestion(question)) return;
   const state = await getSharedState();
   const next = [question, ...state.generated.filter((q) => q.id !== question.id)].slice(0, 200);
-  await command("SET", GENERATED_KEY, JSON.stringify(next));
+  await command(storeConfig().writeToken, "SET", GENERATED_KEY, JSON.stringify(next));
 }
 async function clearSharedGenerated() {
-  if (!sharedStoreEnabled()) return;
-  await command("SET", GENERATED_KEY, "[]");
+  if (!sharedStoreWritable()) return;
+  await command(storeConfig().writeToken, "SET", GENERATED_KEY, "[]");
 }
 
 // server/routes/index.ts

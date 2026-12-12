@@ -257,16 +257,38 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
   - `npm run typecheck && npm run test && npm run build && npm run build:api` → 全绿，vitest 11/11。
 - 按「一次一个 active」约定：`global-shared-state` 改为 blocked（代码已完成，卡在用户线上复核），新功能 `voice-input-mobile` 置为 active。
 
+### 兼容 Vercel KV 变量名 + 修环境变量读取时机（2026-12-12 23:00）
+
+用户提供了 Vercel KV 集成注入的变量（`KV_REST_API_URL` / `KV_REST_API_TOKEN` / `KV_REST_API_READ_ONLY_TOKEN`）。据此发现两个真缺陷：
+
+1. **变量名不匹配**：代码只认 `SHARED_STORE_*` 与 `UPSTASH_REDIS_REST_*`，不认 `KV_REST_API_*`。所以即使存储早就装好，线上 `/api/shared/state` 一直返回 `enabled:false`——数据确实没被存。
+2. **读取时机错误**：环境变量在模块加载时读一次，而本地 `server/index.ts` 是先 `import` 再 `process.loadEnvFile(".env")`，所以本地永远读不到 `.env` 里的共享配置。
+
+修复：`storeConfig()` 改成每次调用重新读环境变量；支持三套变量名（`SHARED_STORE_*` / `UPSTASH_REDIS_REST_*` / `KV_REST_API_*`）；只读令牌只用于读取，写入必须有写令牌，否则写入按未开启处理。
+
+真实 Upstash 验证（本地 `.env` 已写入 `KV_*` 变量，`.env` 被 git 忽略，未进仓库）：
+
+- 直连 `POST ["PING"]` → `{"result":"PONG"}`；
+- `GET /api/shared/state` → `enabled:true`；
+- `POST /api/shared/generated` → `saved:true`，回读 `generated=1`；
+- 直接查 Redis 键 `tq.v1.shared.generated` 确认已落库，`tq.v1.shared.daily` 为空；
+- 验证完用 `DELETE /api/shared/generated` 清掉测试数据，库内恢复 `[]`。
+
+门禁：`npm run typecheck && npm run test && npm run build && npm run build:api` 全绿，vitest 11/11，`api/index.js` 重建为 95.4 KB。
+
+安全提醒：KV 令牌已出现在聊天记录里，建议之后在 Upstash 控制台轮换一次；仓库里没有任何密钥。
+
 ## 当前状态
 
-最后更新：2026-12-12 22:56
+最后更新：2026-12-12 23:00
 
-当前目标：`voice-input-mobile`——语音输入与移动端适配的代码、门禁、端到端与截图验证均已完成，等待用户在真机上试一下语音识别与 iOS 聚焦行为确认体感。
+当前目标：`voice-input-mobile` 仍是唯一 active（代码与验证已完成，等真机确认语音识别与 iOS 聚焦体感）。同时修好了 `global-shared-state` 的两个阻塞缺陷（不认 `KV_REST_API_*` 变量名 + 环境变量读取时机），代码已就绪，只等 Vercel 重新部署后线上复核。
 
-下一步建议：真机（Chrome/Edge 与手机浏览器）确认麦克风权限弹窗与识别准确率、iOS 上聚焦作答框不再放大页面；确认后把 `voice-input-mobile` 改为 done。`global-shared-state` 与 `vercel-deploy` 仍 blocked，等用户线上复核共享存储与 `/api/health` 后再收尾。
+下一步建议：Vercel 重新部署后先查 `https://<域名>/api/shared/state` 是否 `enabled:true`，再用两个无痕窗口确认今日题一致、出题记录一致；之后真机（Chrome/Edge 与手机浏览器）确认麦克风权限弹窗、识别准确率与 iOS 不再放大页面，确认后把 `voice-input-mobile` 改为 done。
 
 ## 复现命令
 
 - `npm run typecheck && npm run test && npm run build && npm run build:api` → 全绿，vitest 11/11 通过。
 - `node build/mock-kv.mjs` + `node build/mock-llm.mjs` + `PORT=3012 ... npx tsx server/index.ts` → 两次 `POST /api/daily` 返回相同 `id/title`；`GET /api/shared/state` → `dailyKeys=1`。
 - `POST /api/shared/generated` → `generated=1`；`DELETE /api/shared/generated` → `generated=0`；未配存储时 `enabled:false` 且出题仍 200。
+- 真实 Upstash：`.env` 写入 `KV_REST_API_URL` / `KV_REST_API_TOKEN` 后 `PORT=3014 npx tsx server/index.ts` → `GET /api/shared/state` 为 `enabled:true`，写入后直查 Redis 键 `tq.v1.shared.generated` 确认落库。
