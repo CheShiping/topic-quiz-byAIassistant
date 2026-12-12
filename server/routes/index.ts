@@ -49,10 +49,9 @@ export function createApiRouter(): Router {
   router.get("/health", (req, res) => {
     const provider = resolveProvider(overrideOf(req));
     res.json(
+      // 只回「能不能用」；服务端预置的地址、模型、key 一律不下发
       ok({
         configured: providerConfigured(provider),
-        baseUrl: provider.baseUrl,
-        model: provider.model,
         hasServerKey: Boolean((process.env.LLM_API_KEY ?? "").trim()),
         overridden: provider.overridden,
       }),

@@ -112,9 +112,8 @@ export interface ProviderOverride {
 }
 
 export interface HealthInfo {
+  /** 三项配置是否齐全、能不能发起调用 */
   configured: boolean;
-  baseUrl: string;
-  model: string;
   /** 服务端默认配置里是否已有 key */
   hasServerKey: boolean;
   /** 是否被界面自定义配置覆盖 */

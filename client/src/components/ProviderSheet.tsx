@@ -71,7 +71,7 @@ export function ProviderSheet({
         <SheetHeader className="border-b border-hairline-soft px-5 py-4 text-left">
           <SheetTitle className="text-[17px] font-semibold text-ink">AI 设置</SheetTitle>
           <SheetDescription className="text-[12.5px] text-muted-ink">
-            任何 OpenAI 兼容服务都可以，不限 DeepSeek。留空则用服务端预置的默认配置。
+            任何兼容 OpenAI Chat Completions 的服务都可以。留空则用服务端预置的默认配置。
           </SheetDescription>
         </SheetHeader>
 
@@ -100,7 +100,7 @@ export function ProviderSheet({
               id="p-model"
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="模型名，如 gpt-5.6-luna"
+              placeholder="模型名称，按服务商文档填写"
               className="h-12 rounded-[8px] border-[#bdbdbd]"
             />
           </div>

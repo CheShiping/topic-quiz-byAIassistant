@@ -193,3 +193,14 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 - 构建产物 CSS 现在能查到 `--tw-enter-opacity` / `.animate-in` / `.fade-in-0` / `.slide-in-from-right`。
 - 顺带查了**主站 IT-practicing**：它同样没装 tw-animate-css，但主站自己写了一套 `@utility sheet-in / rise / verdict`
   等 keyframes（src/index.css），所以主站的弹层动画走的是自己的实现，不依赖这个包——主站不受影响。
+
+### 默认地址与模型彻底不再外露（2026-12-12 17:10）
+
+用户要求「只说明配置可用，我的模型和地址不要说出来」。上一轮只改了 toast 文案，这轮把出口全堵上：
+
+- `/api/health` 原来把 `baseUrl` / `model` / `hasServerKey` 一起发给浏览器 —— 现在**只回** `configured` / `hasServerKey` / `overridden`，
+  服务端预置的地址、模型、key 不再出现在任何网络响应里（`HealthInfo` 类型同步收窄）。
+- 抽屉里「模型」输入框的占位符原本是 `模型名，如 gpt-5.6-luna`（等于把你的默认模型名写在界面上）→ 改成 `模型名称，按服务商文档填写`。
+- 抽屉描述里的「不限 DeepSeek」→ 改成「任何兼容 OpenAI Chat Completions 的服务都可以」。
+- 实测：`curl /api/health` → `{"ok":true,"data":{"configured":true,"hasServerKey":true,"overridden":false}}`；
+  顶栏与抽屉全文断言不含 `ai-gw|juanji|luna|gpt-`；测试连接 toast 文本就是「配置可用」。
