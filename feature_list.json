@@ -339,7 +339,7 @@
       "id": "global-shared-state",
       "name": "跨浏览器共享今日一题与出题记录",
       "description": "全局共享今日一题与出过的题，不接登录；provider 密钥只留本机，未配置存储时退回本机缓存。",
-      "status": "active",
+      "status": "blocked",
       "dependencies": [
         "provider-config",
         "ai-generate-daily"
@@ -356,7 +356,30 @@
         "build/mock-kv.mjs + build/mock-llm.mjs：两次 POST /api/daily 返回相同 id/title；GET /api/shared/state → dailyKeys=1",
         "POST /api/shared/generated → generated=1；DELETE /api/shared/generated → generated=0",
         "未配置 SHARED_STORE_* 时 GET /api/shared/state → enabled:false，POST /api/daily 仍返回 200",
-        "api/index.js 已重新构建（95 KB），未包含 sk- 密钥或预置模型名"
+        "api/index.js 已重新构建（95 KB），未包含 sk- 密钥或预置模型名",
+        "blocked：代码与本地端到端已通过，等用户在 Vercel 配好共享存储并线上复核"
+      ]
+    },
+    {
+      "id": "voice-input-mobile",
+      "name": "作答框语音输入（浏览器原生）+ 移动端适配修复",
+      "description": "作答 Textarea 加浏览器原生语音转文字按钮；修复 390px 下的横向溢出与 iOS 聚焦缩放。",
+      "status": "active",
+      "dependencies": [
+        "workbench-shell"
+      ],
+      "acceptance": [
+        "每个作答框（今日一题/快速测验/专题测验/出题记录）右下角有麦克风按钮，点击后用浏览器 Web Speech API 识别，结果实时写入输入框",
+        "录音中显示「正在聆听」状态与停止按钮，临时识别结果边说边出字且不与已确认文本重复",
+        "浏览器不支持语音输入时按钮禁用并给出提示，不报错、不白屏",
+        "390px 下所有页面无横向溢出；今日一题的三个按钮换行后都在卡片内",
+        "作答框字号为 16px，iOS Safari 聚焦时不自动放大页面；底部导航避开刘海小黑条（safe-area）"
+      ],
+      "evidence": [
+        "build/e2e-voice.mjs：支持时麦克风按钮 1 个、点按后输入值「计算机发展分为四个阶段按元器件划分」（含临时结果无重复）、录音中停止按钮可见、无控制台错误；不支持时按钮 disabled=true",
+        "build/probe-mobile.mjs：390px 下 daily/exam/quiz/library/history 及答题态/评分态 7 个场景 scrollWidth=clientWidth=390，overflow=false（修复前 daily 为 425/390）",
+        "build/mob-daily.png（麦克风按钮 + 按钮换行）、build/shot-voice-listening.png（录音中状态）、build/shot-voice-desktop.png（1280px 桌面）",
+        "npm run typecheck && npm run test && npm run build && npm run build:api → 全绿，vitest 11/11"
       ]
     }
   ]

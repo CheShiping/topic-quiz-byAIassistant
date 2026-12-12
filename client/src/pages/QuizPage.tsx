@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/components/VoiceTextarea";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -295,11 +295,11 @@ export function QuizPage() {
 
                       {!g ? (
                         <>
-                          <Textarea
+                          <VoiceTextarea
                             value={answers[q.id] ?? ""}
-                            onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                            placeholder="写下你的答案"
-                            className="min-h-[120px] resize-none rounded-[8px] border-[#bdbdbd] text-[14px] leading-7"
+                            onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
+                            placeholder="写下你的答案，或点右下角麦克风说出来"
+                            className="min-h-[120px] resize-none rounded-[8px] border-[#bdbdbd] text-base leading-7"
                           />
                           <Button
                             onClick={() => void gradeOne(q)}

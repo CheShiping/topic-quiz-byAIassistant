@@ -243,13 +243,27 @@ shadcn new-york 的 `animate-in` / `animate-out` / `fade-in-0` / `slide-in-from-
 
 ---
 
+### 作答框语音输入 + 移动端适配修复（2026-12-12 22:56）
+
+用户两条要求：作答时直接用浏览器的语音输入（麦克风）；移动端适配还有问题。
+
+1. **语音输入**：新增 `client/src/components/VoiceTextarea.tsx`，在作答框右下角放麦克风按钮，用浏览器原生 Web Speech API（`SpeechRecognition` / `webkitSpeechRecognition`，`lang=zh-CN`、`continuous`、`interimResults`）把说的话实时写进输入框；不接任何外部模型服务。已确认的最终文本 + 临时文本拼接写入，边说边出字且不重复；录音中显示红色「正在聆听…」与方块停止按钮；不支持的浏览器按钮禁用并给提示。四个作答入口（今日一题/快速测验/专题测验/出题记录）全部接入，占位文案补了语音提示。
+   - 踩坑：最初按 `e.resultIndex` 遍历结果会丢临时文本，改成每次事件遍历全部结果（最终文本累加、临时文本单列），e2e 才拿到「计算机发展分为四个阶段按元器件划分」。
+2. **移动端适配**（实测定位 + 修复）：`build/probe-mobile.mjs` 在 390px 逐页量 `scrollWidth`，修复前今日一题为 425/390——三个按钮挤在不换行的 flex 行里，「同考点再来一题」冲出屏幕。改 `flex-wrap` 后 7 个场景全部 390/390，无横向溢出。另外作答框原来是 14px（iOS Safari 聚焦会放大页面），统一改回 `text-base`（16px）；底部导航与主区补 `env(safe-area-inset-bottom)`，避开刘海小黑条。
+   - 麦克风按钮用 surface-soft 次要色（录音中才转红），不抢 Etsy Orange 主 CTA，符合视觉基线。
+- 验证：
+  - `build/e2e-voice.mjs`：支持时麦克风按钮 1 个、点按后值含最终+临时文本、录音中停止按钮可见、无控制台错误；不支持时 `disabled=true`。
+  - `build/probe-mobile.mjs`：7 个场景 `overflow=false`；截图 `mob-daily.png`（按钮换行 + 麦克风）、`shot-voice-listening.png`（录音中）、`shot-voice-desktop.png`（1280px）。
+  - `npm run typecheck && npm run test && npm run build && npm run build:api` → 全绿，vitest 11/11。
+- 按「一次一个 active」约定：`global-shared-state` 改为 blocked（代码已完成，卡在用户线上复核），新功能 `voice-input-mobile` 置为 active。
+
 ## 当前状态
 
-最后更新：2026-12-12 22:27
+最后更新：2026-12-12 22:56
 
-当前目标：推进 `global-shared-state`——全局共享今日一题与出题记录的代码、门禁与本地端到端验证已完成，等待用户在 Vercel 配好共享存储环境变量并部署后做线上复核。
+当前目标：`voice-input-mobile`——语音输入与移动端适配的代码、门禁、端到端与截图验证均已完成，等待用户在真机上试一下语音识别与 iOS 聚焦行为确认体感。
 
-下一步建议：Vercel 会因 `vercel.json` 的 SPA 回退规则重新部署，先确认线上刷新 `/history`、`/quiz` 不再 404；再在 Vercel Marketplace 安装 Upstash Redis 并连接项目（或手动加 `SHARED_STORE_URL` / `SHARED_STORE_TOKEN`），用两个无痕窗口确认今日题一致、出题记录一致；完成后把 `global-shared-state` 改为 done。`vercel-deploy` 仍 blocked，等用户提供线上 `/api/health` 复核结果再收尾。
+下一步建议：真机（Chrome/Edge 与手机浏览器）确认麦克风权限弹窗与识别准确率、iOS 上聚焦作答框不再放大页面；确认后把 `voice-input-mobile` 改为 done。`global-shared-state` 与 `vercel-deploy` 仍 blocked，等用户线上复核共享存储与 `/api/health` 后再收尾。
 
 ## 复现命令
 

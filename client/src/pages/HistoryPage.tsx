@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Link } from "react-router-dom";
 import { Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/components/VoiceTextarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { GradePanel } from "@/components/GradePanel";
@@ -137,11 +137,11 @@ export function HistoryPage() {
 
                     {!g ? (
                       <>
-                        <Textarea
+                        <VoiceTextarea
                           value={answers[q.id] ?? ""}
-                          onChange={(e) => setAnswers((a) => ({ ...a, [q.id]: e.target.value }))}
-                          placeholder="再答一次，AI 按要点判"
-                          className="min-h-[90px] resize-none rounded-[8px] border-[#bdbdbd] text-[14px] leading-7"
+                          onChange={(v) => setAnswers((a) => ({ ...a, [q.id]: v }))}
+                          placeholder="再答一次，可打字或点麦克风说出来"
+                          className="min-h-[90px] resize-none rounded-[8px] border-[#bdbdbd] text-base leading-7"
                         />
                         <Button
                           onClick={() => void grade(q)}

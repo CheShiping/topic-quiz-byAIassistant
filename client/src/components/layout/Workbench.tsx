@@ -90,7 +90,7 @@ export function Workbench({
         </div>
       </header>
 
-      <div className="mx-auto flex max-w-[1296px] gap-8 px-4 pb-24 pt-6 sm:px-6 md:pb-12">
+      <div className="mx-auto flex max-w-[1296px] gap-8 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-6 sm:px-6 md:pb-12">
         {/* 桌面：左侧工作区导航 */}
         <aside className="hidden w-[196px] shrink-0 md:block">
           <nav className="sticky top-[96px] space-y-1">
@@ -136,7 +136,7 @@ export function Workbench({
 
       {/* 移动端：底部标签栏 */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-canvas/95 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-canvas/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
         aria-label="模块导航"
       >
         <ul className="mx-auto flex max-w-[560px]">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CircleCheck, CircleSlash, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { VoiceTextarea } from "@/components/VoiceTextarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ApiError, postJson } from "@/lib/api";
@@ -134,13 +134,13 @@ export function DailyPage() {
 
               {!grade ? (
                 <>
-                  <Textarea
+                  <VoiceTextarea
                     value={answer}
-                    onChange={(e) => setAnswer(e.target.value)}
-                    placeholder="把你记得的答案写下来，再提交评分。写多少评多少，不会自动补全。"
-                    className="min-h-[170px] resize-none rounded-[8px] border-[#bdbdbd] text-[14.5px] leading-7"
+                    onChange={setAnswer}
+                    placeholder="把你记得的答案写下来，也可以点右下角麦克风说出来。写多少评多少，不会自动补全。"
+                    className="min-h-[170px] resize-none rounded-[8px] border-[#bdbdbd] text-base leading-7"
                   />
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       onClick={() => void submit()}
                       disabled={grading || !answer.trim()}
