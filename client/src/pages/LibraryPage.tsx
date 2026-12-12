@@ -2,41 +2,33 @@ import { useEffect, useState } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import type { TopicIndex, TopicMeta } from "@shared/types";
+import { BookFigure } from "@/components/BookFigure";
+import { fetchTopicDetail, fetchTopicIndex, type TopicDetail } from "@/lib/topics";
+import type { TopicMeta } from "@shared/types";
 
-const DATA = "/data/topics";
-
-interface LoadedTopic {
-  meta: TopicMeta;
-  groups: { id: string; title: string; weight?: string; range?: string; method?: string[] }[];
-  questions: { id: string; no: number; g: string; title: string; answer?: string; lines?: string[] }[];
-}
-
+/** 专题库：四册原题的要点速查，配原书插图，纯本地读取，不调用模型 */
 export function LibraryPage() {
-  const [index, setIndex] = useState<TopicIndex | null>(null);
+  const [index, setIndex] = useState<TopicMeta[]>([]);
   const [open, setOpen] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState<LoadedTopic | null>(null);
+  const [detail, setDetail] = useState<TopicDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${DATA}/index.json`)
-      .then((r) => r.json())
-      .then(setIndex)
+    fetchTopicIndex()
+      .then((d) => setIndex(d.topics))
       .catch(() => setError("题库数据加载失败"));
   }, []);
 
   async function toggle(id: string) {
     if (open === id) {
       setOpen(null);
-      setLoaded(null);
+      setDetail(null);
       return;
     }
     setOpen(id);
-    setLoaded(null);
+    setDetail(null);
     try {
-      const data = await fetch(`${DATA}/${id}.json`).then((r) => r.json());
-      const meta = index?.topics.find((t) => t.id === id);
-      setLoaded({ meta: meta!, groups: data.groups, questions: data.questions });
+      setDetail(await fetchTopicDetail(id));
     } catch {
       setError("该册数据加载失败");
     }
@@ -46,17 +38,17 @@ export function LibraryPage() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 className="text-[28px] font-semibold tracking-tight text-ink">专题库</h1>
-        <span className="text-[13px] text-muted-ink">四册原题的要点速查，用来复习，不调用模型</span>
+        <span className="text-[13px] text-muted-ink">四册原题的要点与原书插图，纯本地读取，不调用模型</span>
       </header>
 
       {error ? <p className="text-[13px] text-[#b3261e]">{error}</p> : null}
-      {!index ? (
+      {!index.length ? (
         <div className="flex items-center gap-2 py-10 text-[13px] text-muted-ink">
           <Loader2 className="size-4 animate-spin" aria-hidden /> 加载题库…
         </div>
       ) : (
         <ul className="space-y-2.5">
-          {index.topics.map((t) => {
+          {index.map((t) => {
             const isOpen = open === t.id;
             return (
               <li key={t.id}>
@@ -87,20 +79,29 @@ export function LibraryPage() {
                   </button>
 
                   {isOpen ? (
-                    <CardContent className="border-t border-hairline-soft pt-4">
-                      {!loaded ? (
+                    <CardContent className="space-y-5 border-t border-hairline-soft pt-4">
+                      {!detail ? (
                         <div className="flex items-center gap-2 py-6 text-[13px] text-muted-ink">
                           <Loader2 className="size-4 animate-spin" aria-hidden /> 加载中…
                         </div>
                       ) : (
-                        <div className="space-y-4">
-                          {loaded.groups.map((g) => (
+                        <>
+                          {detail.planFigure ? (
+                            <BookFigure {...detail.planFigure} />
+                          ) : null}
+
+                          {detail.groups.map((g) => (
                             <div key={g.id}>
                               <p className="text-[13.5px] font-semibold text-ink">
                                 {g.title}
                                 {g.weight ? (
                                   <span className="num ml-2 text-[11.5px] font-normal text-muted-ink">
                                     占 {g.weight}
+                                  </span>
+                                ) : null}
+                                {g.range ? (
+                                  <span className="num ml-2 text-[11.5px] font-normal text-muted-ink-soft">
+                                    {g.range}
                                   </span>
                                 ) : null}
                               </p>
@@ -113,12 +114,17 @@ export function LibraryPage() {
                                   ))}
                                 </ul>
                               ) : null}
+
+                              {(g.figs ?? []).map((f) => (
+                                <BookFigure key={f.src} {...f} />
+                              ))}
+
                               <details className="mt-2">
                                 <summary className="cursor-pointer list-none text-[12.5px] font-medium text-etsy">
-                                  查看本节要点题（{loaded.questions.filter((q) => q.g === g.id).length}）
+                                  查看本节要点题（{detail.questions.filter((q) => q.g === g.id).length}）
                                 </summary>
                                 <ul className="mt-2 space-y-2">
-                                  {loaded.questions
+                                  {detail.questions
                                     .filter((q) => q.g === g.id)
                                     .map((q) => (
                                       <li key={q.id} className="rounded-[8px] bg-surface-soft px-3 py-2">
@@ -135,13 +141,20 @@ export function LibraryPage() {
                                             ))}
                                           </ul>
                                         ) : null}
+                                        {(q.figs ?? []).map((f) => (
+                                          <BookFigure key={f.src} {...f} />
+                                        ))}
                                       </li>
                                     ))}
                                 </ul>
                               </details>
                             </div>
                           ))}
-                        </div>
+
+                          {detail.summaryFigure ? (
+                            <BookFigure {...detail.summaryFigure} />
+                          ) : null}
+                        </>
                       )}
                     </CardContent>
                   ) : null}

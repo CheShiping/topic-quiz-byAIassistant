@@ -10,7 +10,7 @@
 | 模块 | 说明 |
 | --- | --- |
 | 今日一题 | 每天从四册里随机出一道新题（当天缓存，不重复、不重复花钱）；作答后 AI 给出分数 + 逐条命中表 |
-| 快速测验 | 自选专题、题数、难度组卷，逐题作答逐题评分 |
+| 快速测验 | 先选册 → 再勾具体考点（小节），AI 只在该考点上随机出题，逐题评分 |
 | 专题库 | 四册原题的要点速查，纯本地读取，不调用模型 |
 | AI 设置 | 自定义模型服务商（base URL / 模型 / key），只存在本机浏览器 |
 
@@ -64,8 +64,12 @@ LLM_MODEL=deepseek-chat
 **主站改了题，这里不会自动变。** 同步步骤：
 
 ```bash
+# 1) 题库 JSON
 cp ../IT-practicing/public/data/topics/*.json client/public/data/topics/
-npm run data:anchors   # 重新生成出题锚点（模型据此出题，保证不超纲）
+# 2) 题库插图（**必须一起拷**，否则专题库里的图会 404）
+cp ../IT-practicing/public/figures/t[1-4]-*.webp client/public/figures/
+# 3) 重新生成出题锚点（模型据此出题，保证不超纲）
+npm run data:anchors
 ```
 
 ## 部署到 Vercel（最后一步请自行执行）

@@ -89,6 +89,38 @@
         "npm run build → dist/index.html + dist/data/topics/*.json；npm run build:api → api/index.js (87.8 KB)",
         "README「部署到 Vercel」章节含完整命令与自检步骤"
       ]
+    },
+    {
+      "id": "topic-library-figures",
+      "title": "题库原书插图搬过来并能看大图",
+      "status": "done",
+      "acceptance": [
+        "四册题库引用的 62 张原书插图（流程图、符号表、数组表、E-R 图、成绩统计表等）全部复制到本项目 client/public/figures",
+        "专题库展开后能看到册级考纲表、小节配图（流程图符号表、三种基本结构等）与每道题的原书插图",
+        "插图点开弹层看大图，图注标明内容",
+        "主站改图后按 README 的同步命令把图片一起拷过来"
+      ],
+      "evidence": [
+        "client/public/figures/ 共 64 张（2.4 MB），与题库 JSON 引用逐一核对：无缺、无多余（多出的 2 张是考纲表）",
+        "build/shot-library-figs.png：专题库内 7 张插图实际渲染"
+      ]
+    },
+    {
+      "id": "quiz-pick-points",
+      "title": "快速测验由用户自主选考点，AI 只负责随机出题",
+      "status": "done",
+      "acceptance": [
+        "快速测验第一步选册，第二步勾具体考点（小节），每个考点显示范围、题量与要点提示，可多选",
+        "不勾考点＝在该册内随机抽点出题；勾了＝只在选中的考点上出题",
+        "题卡上标出每道题落在哪个考点（考点标签）",
+        "今日一题也标考点，并提供「同考点再来一题」",
+        "出题结果带 groupId/groupTitle，前端能显示考点名"
+      ],
+      "evidence": [
+        "端到端实测：勾「进制转换」后出 3 题，考点标签均为「进制转换」，题目内容确属该考点（3A.6H 转八进制、45.625D 转二进制再转八进制）",
+        "build/shot-points-pick.png（选题界面）、build/shot-points-quiz.png（考点标签）",
+        "POST /api/quiz 支持 points:[{topicId,groupId}]，每题随机落在选中的某个考点"
+      ]
     }
   ]
 }

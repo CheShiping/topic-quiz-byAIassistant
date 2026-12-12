@@ -29,14 +29,18 @@ export function DailyPage() {
   const [hint, setHint] = useState<string | null>(null);
 
   const generate = useCallback(
-    async (fresh: boolean) => {
+    async (fresh: boolean, point?: { topicId: string; groupId: string }) => {
       setLoading(true);
       setError(null);
       setHint(null);
       setGrade(null);
       setAnswer("");
       try {
-        const q = await postJson<GeneratedQuestion>("/api/daily", {}, provider);
+        const q = await postJson<GeneratedQuestion>(
+          "/api/daily",
+          point ? { topicId: point.topicId, groupId: point.groupId } : {},
+          provider,
+        );
         setQuestion(q);
         putDaily(key, q);
         if (fresh) dropDaily(key);
@@ -128,7 +132,12 @@ export function DailyPage() {
           <Card>
             <CardContent className="space-y-4 pt-5">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge className="rounded-full bg-cream text-etsy-brown">{question.topicTitle}</Badge>
+                <Badge className="rounded-full bg-cream text-etsy-brown">
+                  {question.groupTitle ?? question.topicTitle}
+                </Badge>
+                <Badge variant="secondary" className="rounded-full">
+                  {question.topicTitle}
+                </Badge>
                 <Badge variant="secondary" className="rounded-full">
                   {question.kind}
                 </Badge>
@@ -167,6 +176,21 @@ export function DailyPage() {
                     >
                       换一题
                     </Button>
+                    {question.groupId ? (
+                      <Button
+                        variant="ghost"
+                        className="h-11 rounded-[8px] text-muted-ink"
+                        onClick={() =>
+                          void generate(true, {
+                            topicId: question.topicId!,
+                            groupId: question.groupId!,
+                          })
+                        }
+                        disabled={loading}
+                      >
+                        同考点再来一题
+                      </Button>
+                    ) : null}
                   </div>
                 </>
               ) : (

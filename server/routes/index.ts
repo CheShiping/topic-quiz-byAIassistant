@@ -100,20 +100,41 @@ export function createApiRouter(): Router {
     wrap(async (req, res) => {
       const body = (req.body ?? {}) as {
         topicIds?: TopicId[];
+        /** 用户选定的考点（册 + 小节）；给了就只在这些点里出题 */
+        points?: { topicId: TopicId; groupId: string }[];
         count?: number;
         difficulty?: 1 | 2 | 3;
       };
       const count = Math.max(1, Math.min(10, Number(body.count ?? 3)));
       const provider = resolveProvider(overrideOf(req));
       const topics = listTopics();
+
+      // 优先用用户选的考点；没选就退回按册随机
+      const points = (body.points ?? [])
+        .map((p) => {
+          const topic = topics.find((t) => t.id === p.topicId);
+          const group = topic?.groups.find((g) => g.id === p.groupId);
+          return topic && group ? { topic, group } : null;
+        })
+        .filter((x): x is { topic: (typeof topics)[number]; group: (typeof topics)[number]["groups"][number] } => Boolean(x));
+
       const pool = body.topicIds?.length
         ? topics.filter((t) => body.topicIds!.includes(t.id))
         : topics;
-      if (!pool.length) throw new HttpError("没有可用的专题", 400);
+      if (!points.length && !pool.length) throw new HttpError("没有可用的专题", 400);
 
       // 并行出题：3 道题串行要 30-60 秒，并行只要一次等待
       const questions = await Promise.all(
         Array.from({ length: count }, () => {
+          if (points.length) {
+            const picked = points[Math.floor(Math.random() * points.length)]!;
+            return generateQuestion({
+              topicId: picked.topic.id,
+              groupId: picked.group.id,
+              difficulty: body.difficulty,
+              provider,
+            });
+          }
           const topic = pool[Math.floor(Math.random() * pool.length)]!;
           return generateQuestion({
             topicId: topic.id,

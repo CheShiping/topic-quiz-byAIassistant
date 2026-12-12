@@ -64,6 +64,9 @@ export interface GeneratedQuestion {
   topicTitle: string;
   /** 题型名：简答 / 计算 / 设计 / 综合 */
   kind: string;
+  /** 考点：题目落在哪个专题小节 */
+  groupId?: string;
+  groupTitle?: string;
   /** 题干 */
   title: string;
   /** 评分要点，逐条判定用 */
@@ -96,6 +99,12 @@ export interface GradeResult {
 }
 
 /** 界面可覆盖的服务商配置；不填就用服务端 .env 的默认配置 */
+/** 快速测验选中的一个「考点」：册 + 小节 */
+export interface QuizPoint {
+  topicId: TopicId;
+  groupId: string;
+}
+
 export interface ProviderOverride {
   baseUrl?: string;
   model?: string;
